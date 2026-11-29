@@ -1,30 +1,45 @@
-# React + TypeScript + Vite
+# hurdle
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The hurdle adversary, a minimax search. Given a guess and the answers still possible, it picks
+the pattern that leaves the player the most guesses to go.
 
-Currently, two official plugins are available:
+## Naming Conventions
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Words and ids are kept apart by name. An id is a word's index in its list, and
+most of the search works on ids.
 
-## Expanding the ESLint configuration
+| Name             | Meaning                                                  |
+| ---------------- | -------------------------------------------------------- |
+| `guessWords`     | the guess list                                           |
+| `answerWords`    | the answer list                                          |
+| `guess`          | a guess word, e.g. `'CRANE'`                             |
+| `answer`         | an answer word                                           |
+| `g`              | a guess id, an index into `guessWords`                   |
+| `a`              | an answer id, an index into `answerWords`                |
+| `candidates`     | the answer ids still possible, as a `number[]`           |
+| `guessCount`     | `guessWords.length`                                      |
+| `answerCount`    | `answerWords.length`                                     |
+| `candidateCount` | `candidates.length`                                      |
+| `guessId`        | looks up a guess word's id (`answerId` for answer words) |
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+## Precomputed Pattern table
 
-- Configure the top-level `parserOptions` property like this:
+Hurdle builds a table mapping every guess & answer to their pattern.
+This is expensive so a precomputed pattern table is available to speed up some node scripts.
+The developer must generate the table:
 
-```js
-export default {
-  // other rules...
-  parserOptions: {
-    ecmaVersion: 'latest',
-    sourceType: 'module',
-    project: ['./tsconfig.json', './tsconfig.node.json'],
-    tsconfigRootDir: __dirname,
-  },
-}
+```sh
+npm run generate:table
 ```
 
-- Replace `plugin:@typescript-eslint/recommended` to `plugin:@typescript-eslint/recommended-type-checked` or `plugin:@typescript-eslint/strict-type-checked`
-- Optionally add `plugin:@typescript-eslint/stylistic-type-checked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and add `plugin:react/recommended` & `plugin:react/jsx-runtime` to the `extends` list
+`npm run bench:hurdle` and `npm run profile` both load the table this way, so
+generate it before running them.
+
+Regenerate the table if it changes
+
+## Precomputed response table
+
+The solution to the first word is precomputed.
+It lives in [hurdle-first-response](src/shared/hurdle-first-response.ts).
+If the algo changes, regenerate this with `npm run precompute`.
+It takes several hours.

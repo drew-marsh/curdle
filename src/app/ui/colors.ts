@@ -1,4 +1,4 @@
-import { Color } from '../logic'
+import { Color } from '../../shared/rules'
 
 export type KeyColor = Color | 'unused'
 export type CardColor = KeyColor | 'blank' | 'invalid' | 'black' | 'red'

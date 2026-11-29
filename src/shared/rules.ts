@@ -1,3 +1,86 @@
+export const alphabet = [
+  'A',
+  'B',
+  'C',
+  'D',
+  'E',
+  'F',
+  'G',
+  'H',
+  'I',
+  'J',
+  'K',
+  'L',
+  'M',
+  'N',
+  'O',
+  'P',
+  'Q',
+  'R',
+  'S',
+  'T',
+  'U',
+  'V',
+  'W',
+  'X',
+  'Y',
+  'Z',
+] as const
+
+export type Letter = (typeof alphabet)[number]
+
+export function isLetter(value: string): value is Letter {
+  return (alphabet as readonly string[]).includes(value)
+}
+
+export type Color = 'green' | 'yellow' | 'grey'
+// the colors of a guess's five letters
+export type Pattern = Color[]
+// word is 5 uppercase letters
+export type Guess = { word: string; pattern: Pattern }
+
+// a strategy's response to a guess: the pattern it gives, given the answers
+// still possible
+export type Respond = (guess: string, answers: string[]) => Pattern
+
+export function makesValidWord(word: string) {
+  return guessWords.includes(word)
+}
+
+// the pattern wordle gives a guess against an answer
+export function wordlePattern(guess: string, answer: string): Pattern {
+  const result: Pattern = Array(5).fill('grey')
+  const unmatched: string[] = []
+  for (let i = 0; i < 5; i++) {
+    if (guess[i] === answer[i]) result[i] = 'green'
+    else unmatched.push(answer[i])
+  }
+  for (let i = 0; i < 5; i++) {
+    if (result[i] === 'green') continue
+    const j = unmatched.indexOf(guess[i])
+    if (j !== -1) {
+      result[i] = 'yellow'
+      unmatched.splice(j, 1)
+    }
+  }
+  return result
+}
+
+// the candidates: the answers consistent with every guess's pattern
+export function candidatesFor(guesses: Guess[]): string[] {
+  const candidates = answerWords.filter(answer =>
+    guesses.every(
+      ({ word, pattern }) =>
+        wordlePattern(word, answer).join() === pattern.join()
+    )
+  )
+  if (candidates.length === 0) {
+    throw new Error('no answer fits the pattern of every guess')
+  }
+  return candidates
+}
+
+// the possible answers
 export const answerWords = [
   'aback',
   'abase',
@@ -2310,6 +2393,7 @@ export const answerWords = [
   'zonal',
 ].map(word => word.toUpperCase())
 
+// every word accepted as a guess, answers included
 export const guessWords = [
   'aahed',
   'aalii',

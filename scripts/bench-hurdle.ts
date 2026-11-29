@@ -1,0 +1,76 @@
+import { loadPatternTable } from './pattern-io'
+import { type Hurdle } from '../src/shared/hurdle/hurdle'
+import { patternOf } from '../src/shared/hurdle/pattern'
+import { candidatesFor, type Guess } from '../src/shared/rules'
+import { makeSolver } from '../src/shared/solver'
+
+const patternTable = loadPatternTable()
+
+// prints a text table: columns padded to a width, the first left aligned and
+// the rest right. returns a function that prints one row
+function table(columns: [header: string, width: number][]) {
+  const line = (cells: (string | number)[]) =>
+    console.log(
+      cells
+        .map((cell, i) =>
+          i === 0
+            ? String(cell).padEnd(columns[i][1])
+            : String(cell).padStart(columns[i][1])
+        )
+        .join('  ')
+    )
+  line(columns.map(([header]) => header))
+  return line
+}
+
+const timeSince = (start: number) =>
+  `${((performance.now() - start) / 1000).toFixed(2)}s`
+const nodeCounts = ({ nodeVisits }: Hurdle) => [
+  nodeVisits.guess.toLocaleString(),
+  nodeVisits.set.toLocaleString(),
+]
+
+// the first response is precomputed, so each case times the second guess.
+// OLATE then PIRNS is fast. HOUSE then ADIEU, and GHOST then AUDIO, leave
+// sets needing 4 more guesses, so they are slow and slower
+const cases: [first: string, second: string][] = [
+  ['OLATE', 'PIRNS'],
+  ['HOUSE', 'ADIEU'],
+  ['GHOST', 'AUDIO'],
+]
+
+console.log()
+const caseRow = table([
+  ['guesses', 11],
+  ['answers', 7],
+  ['pattern', 7],
+  ['left', 4],
+  ['needed', 6],
+  ['time', 8],
+  ['guess nodes', 12],
+  ['set nodes', 12],
+])
+for (const [first, second] of cases) {
+  // a fresh solver per case, so no case starts from another's memo
+  const { solve, hurdle } = makeSolver(patternTable)
+  const previous: Guess[] = [
+    { word: first, pattern: solve('hurdle', first, []) },
+  ]
+  const answers = candidatesFor(previous)
+  const start = performance.now()
+  const response = solve('hurdle', second, previous)
+  const seconds = timeSince(start)
+  // counted before guessesNeeded adds its own visits. the memo makes it quick
+  const nodes = nodeCounts(hurdle)
+  const left = candidatesFor([...previous, { word: second, pattern: response }])
+  const needed = hurdle.guessesNeeded(left.map(hurdle.answerId))
+  caseRow([
+    `${first}/${second}`,
+    answers.length,
+    patternOf(second, left[0]),
+    left.length,
+    needed,
+    seconds,
+    ...nodes,
+  ])
+}

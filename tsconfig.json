@@ -1,25 +1,12 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "skipLibCheck": true,
-
-    /* Bundler mode */
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "react-jsx",
-
-    /* Linting */
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
-  },
-  "include": ["src"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  // tsc -b checks each project. the editor finds a file's config here
+  "files": [],
+  "references": [
+    { "path": "./src/shared" },
+    { "path": "./src/app" },
+    { "path": "./src/worker" },
+    { "path": "./scripts" },
+    { "path": "./tests" },
+    { "path": "./tsconfig.node.json" }
+  ]
 }

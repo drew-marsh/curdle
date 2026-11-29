@@ -1,0 +1,9 @@
+{
+  // the solver's web worker: no DOM, the worker globals instead
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"]
+  },
+  "include": ["."],
+  "references": [{ "path": "../shared" }]
+}

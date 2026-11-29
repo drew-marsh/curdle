@@ -1,0 +1,15 @@
+{
+  // the browser app. emits declarations for the tests to reference
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "useDefineForClassFields": true,
+    "jsx": "react-jsx",
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../../build/types/app"
+  },
+  "include": ["."],
+  "references": [{ "path": "../shared" }]
+}

@@ -1,28 +1,39 @@
 import { useEffect, useState } from 'react'
-import { colorGuess, Guess, isLetter, Letter, makesValidWord } from './logic'
-import { answerWords, guessWords } from './words'
+import { Guess, isLetter, Letter, makesValidWord } from '../shared/rules'
+import type { Strategy } from '../shared/solver'
+import { type Solve, solve as solveWithClient } from './solver-client'
 
-export function useGame() {
+export function useGame(solve: Solve = solveWithClient) {
   const { entry, addLetter, removeLetter, clearEntry } = useEntry()
   const { guesses, addGuess, undoGuess, redoGuess, clearGuesses, clearUndone } =
     useGuesses()
-  const [hardMode, setHardMode] = useState(false)
-  const canToggleHardMode = guesses.length === 0
-  function toggleHardMode() {
-    if (!canToggleHardMode) {
+  const [strategy, setStrategy] = useState<Strategy>('curdle')
+  // waiting on the solver's pattern. input is ignored until it arrives
+  const [thinking, setThinking] = useState(false)
+  const canToggleStrategy = guesses.length === 0 && !thinking
+  function toggleStrategy() {
+    if (!canToggleStrategy) {
       return
     }
     clearUndone()
-    setHardMode(!hardMode)
+    setStrategy(strategy === 'curdle' ? 'hurdle' : 'curdle')
   }
-  const win = !!guesses.at(-1)?.colors.every(color => color === 'green')
+  const win = !!guesses.at(-1)?.pattern.every(color => color === 'green')
 
-  function submitEntry() {
+  async function submitEntry() {
     if (!makesValidWord(entry)) {
       return
     }
-    addGuess(colorGuess(entry, guesses, hardMode ? guessWords : answerWords))
-    clearEntry()
+    setThinking(true)
+    try {
+      addGuess({ word: entry, pattern: await solve(strategy, entry, guesses) })
+      clearEntry()
+    } catch (error) {
+      // keep the entry so the player can try again
+      console.error(error)
+    } finally {
+      setThinking(false)
+    }
   }
 
   function undo() {
@@ -40,26 +51,36 @@ export function useGame() {
     redoGuess()
   }
 
+  // an action that does nothing while thinking
+  function idle<Args extends unknown[], Result>(
+    action: (...args: Args) => Result
+  ) {
+    return (...args: Args) => {
+      if (!thinking) return action(...args)
+    }
+  }
+
   return {
     entry,
     guesses,
     win,
-    hardMode,
-    canToggleHardMode,
-    reset: clearGuesses,
-    toggleHardMode,
-    addLetter,
-    removeLetter,
-    submitEntry,
-    undo,
-    redo,
+    strategy,
+    canToggleStrategy,
+    thinking,
+    reset: idle(clearGuesses),
+    toggleStrategy,
+    addLetter: idle(addLetter),
+    removeLetter: idle(removeLetter),
+    submitEntry: idle(submitEntry),
+    undo: idle(undo),
+    redo: idle(redo),
   }
 }
 
 export type Game = ReturnType<typeof useGame>
 
 function sameGuess(a: Guess, b: Guess | undefined) {
-  return a.word === b?.word && a.colors.join() === b.colors.join()
+  return a.word === b?.word && a.pattern.join() === b.pattern.join()
 }
 
 function useGuesses() {

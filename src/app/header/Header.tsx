@@ -4,6 +4,7 @@ import { LetterCard } from '../ui/LetterCard'
 import { Info } from './Info'
 import { twMerge } from 'tailwind-merge'
 import { Game } from '../hooks'
+import type { Strategy } from '../../shared/solver'
 
 type HeaderProps = {
   game: Game
@@ -14,14 +15,14 @@ export function Header(props: HeaderProps) {
 
   const [dialogVisible, setDialogVisible] = useState(false)
 
-  const { topRight, bottomLeft } = marginText(game.hardMode)
+  const { topRight, bottomLeft } = marginText(game.strategy)
 
   return (
     <div className={'flex justify-between pb-6'}>
       <Info
         visible={dialogVisible}
         setVisible={setDialogVisible}
-        hardMode={game.hardMode}
+        strategy={game.strategy}
       />
       <button
         className="flex w-5 items-start justify-start py-1"
@@ -66,15 +67,17 @@ export function Header(props: HeaderProps) {
 }
 
 function FirstLetterCard(game: Game) {
-  const card = <LetterCard color="red" letter={game.hardMode ? 'H' : 'C'} />
-  if (!game.canToggleHardMode) {
+  const card = (
+    <LetterCard color="red" letter={game.strategy === 'hurdle' ? 'H' : 'C'} />
+  )
+  if (!game.canToggleStrategy) {
     return card
   }
-  return <button onClick={clickHandler(game.toggleHardMode)}>{card}</button>
+  return <button onClick={clickHandler(game.toggleStrategy)}>{card}</button>
 }
 
-function marginText(hardMode: boolean) {
-  if (!hardMode) {
+function marginText(strategy: Strategy) {
+  if (strategy === 'curdle') {
     return {
       topRight: { text: 'wor' },
       bottomLeft: { text: 'sed', alignment: 'text-right' },

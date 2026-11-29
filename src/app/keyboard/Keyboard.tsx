@@ -1,4 +1,4 @@
-import { alphabet, Guess, Letter } from '../logic'
+import { alphabet, Guess, Letter } from '../../shared/rules'
 import { KeyColor } from '../ui/colors'
 import { BackspaceKey } from './BackspaceKey'
 import { EnterKey } from './EnterKey'
@@ -8,21 +8,21 @@ export function Keyboard(props: {
   guesses: Guess[]
   handleKey: (key: string) => void
 }) {
-  const coloring = keyboardColoring(props.guesses)
+  const keyColors = keyColorsFor(props.guesses)
 
   return (
     <div className="flex w-full flex-col space-y-1 p-2 pb-4">
       <div className="flex w-full space-x-1">
-        {keysFromLetters('QWERTYUIOP', coloring, props.handleKey)}
+        {keysFromLetters('QWERTYUIOP', keyColors, props.handleKey)}
       </div>
       <div className="flex content-center space-x-1">
         <div className="flex-[0.5]" />
-        {keysFromLetters('ASDFGHJKL', coloring, props.handleKey)}
+        {keysFromLetters('ASDFGHJKL', keyColors, props.handleKey)}
         <div className="flex-[0.5]" />
       </div>
       <div className="flex content-center space-x-1">
         <EnterKey onClick={() => props.handleKey('Enter')} />
-        {keysFromLetters('ZXCVBNM', coloring, props.handleKey)}
+        {keysFromLetters('ZXCVBNM', keyColors, props.handleKey)}
         <BackspaceKey onClick={() => props.handleKey('Backspace')} />
       </div>
     </div>
@@ -31,13 +31,13 @@ export function Keyboard(props: {
 
 function keysFromLetters(
   letters: string,
-  coloring: Record<string, KeyColor>,
+  keyColors: Record<string, KeyColor>,
   handleKey: (key: string) => void
 ) {
   return (letters.split('') as Letter[]).map(letter => (
     <LetterKey
       letter={letter}
-      color={coloring[letter]}
+      color={keyColors[letter]}
       key={letter}
       onClick={() => handleKey(letter)}
     />
@@ -47,19 +47,19 @@ function keysFromLetters(
 const colorPriority: KeyColor[] = ['unused', 'grey', 'yellow', 'green']
 
 // each key shows the best color its letter has received in any guess
-function keyboardColoring(guesses: Guess[]) {
-  const coloring: Record<string, KeyColor> = Object.fromEntries(
+function keyColorsFor(guesses: Guess[]) {
+  const keyColors: Record<string, KeyColor> = Object.fromEntries(
     alphabet.map(letter => [letter, 'unused'])
   )
-  for (const { word, colors } of guesses) {
-    colors.forEach((color, index) => {
+  for (const { word, pattern } of guesses) {
+    pattern.forEach((color, index) => {
       const letter = word[index]
       if (
-        colorPriority.indexOf(color) > colorPriority.indexOf(coloring[letter])
+        colorPriority.indexOf(color) > colorPriority.indexOf(keyColors[letter])
       ) {
-        coloring[letter] = color
+        keyColors[letter] = color
       }
     })
   }
-  return coloring
+  return keyColors
 }

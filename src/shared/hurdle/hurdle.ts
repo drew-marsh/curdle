@@ -1,0 +1,366 @@
+import type { Respond } from '../rules'
+import {
+  ALL_GREEN,
+  buildPatternTable,
+  type PatternTable,
+  PATTERNS,
+  decodePattern,
+} from './pattern'
+
+export function makeWordIndex(words: string[]): (word: string) => number {
+  const wordIndices = new Map<string, number>(
+    words.map((word, index) => [word, index])
+  )
+  function indexOf(word: string) {
+    const index = wordIndices.get(word)
+    if (index === undefined) {
+      throw new Error('word not indexed')
+    }
+    return index
+  }
+  return indexOf
+}
+
+export type Partition = { pattern: number; candidates: number[] }
+
+/** the solvability bounds remembered for one candidate set */
+export type SetBounds = {
+  unsolvableIn(numGuesses: number): boolean
+  solvableIn(numGuesses: number): boolean
+  setUnsolvableIn(numGuesses: number): void
+  setSolvableIn(numGuesses: number): void
+}
+
+/** looks up a candidate set's bounds in a memo */
+export type BoundsMemo = (candidates: number[]) => SetBounds
+
+// memo of solvability bounds for a candidate set
+// prevents recomputing of set solvability
+// lower: fewest guesses it might be solved in (unsolvable below it)
+// upper: guesses it is known to be solvable in
+export function makeBoundsMemo(): BoundsMemo {
+  const bounds = new Map<string, { lower: number; upper: number }>()
+  return function boundsFor(candidates: number[]) {
+    const key = candidates.join(',')
+    let entry = bounds.get(key)
+    return {
+      unsolvableIn(numGuesses: number) {
+        return numGuesses < (entry?.lower ?? 0)
+      },
+      solvableIn(numGuesses: number) {
+        return numGuesses >= (entry?.upper ?? Infinity)
+      },
+      setUnsolvableIn(numGuesses: number) {
+        if (entry) entry.lower = numGuesses + 1
+        else {
+          entry = { lower: numGuesses + 1, upper: Infinity }
+          bounds.set(key, entry)
+        }
+      },
+      setSolvableIn(numGuesses: number) {
+        if (entry) entry.upper = numGuesses
+        else {
+          entry = { lower: 0, upper: numGuesses }
+          bounds.set(key, entry)
+        }
+      },
+    }
+  }
+}
+
+export type Hurdle = ReturnType<typeof makeHurdle>
+export function makeHurdle(
+  guessWords: string[],
+  answerWords: string[],
+  patternTable: PatternTable = buildPatternTable(guessWords, answerWords),
+  boundsFor: BoundsMemo = makeBoundsMemo()
+) {
+  const guessCount = guessWords.length
+  const answerCount = answerWords.length
+  const guessId = makeWordIndex(guessWords)
+  const answerId = makeWordIndex(answerWords)
+
+  // guess nodes are guessSolves calls, set nodes are solvable calls
+  const nodeVisits = { guess: 0, set: 0 }
+
+  const groupByPattern: (Partition | undefined)[] = new Array(ALL_GREEN + 1)
+
+  function partition(candidates: number[], g: number): Partition[] {
+    const groups: Partition[] = []
+    const row = g * answerCount
+    for (const a of candidates) {
+      const pattern = patternTable[row + a]
+      const group = groupByPattern[pattern]
+      if (group) group.candidates.push(a)
+      else {
+        const created = { pattern, candidates: [a] }
+        groupByPattern[pattern] = created
+        groups.push(created)
+      }
+    }
+    for (const { pattern } of groups) groupByPattern[pattern] = undefined
+    return groups
+  }
+
+  /**
+   * the guess solves the remaining candidates in the allotted guesses
+   * the guess makes progress toward the solution now
+   */
+  function guessSolves(
+    g: number,
+    candidates: number[],
+    numGuesses: number
+  ): boolean {
+    nodeVisits.guess++
+    // redundant at time of writing
+    if (numGuesses < 1) {
+      throw new Error(`bad state: ${numGuesses}`)
+    }
+
+    const subsets = partition(candidates, g)
+
+    // optimization - if you don't split the set it's not a good guess
+    if (subsets.length === 1) {
+      return false
+    }
+
+    // largest first: the hardest subset is the likeliest to fail, so a bad
+    // guess is rejected sooner
+    subsets.sort((s1, s2) => s2.candidates.length - s1.candidates.length)
+
+    return subsets.every(({ candidates }) =>
+      solvable(candidates, numGuesses - 1)
+    )
+  }
+
+  let generation = 0
+  const stamps = Array.from({ length: ALL_GREEN + 1 }).fill(0)
+
+  // is it solvable by separation strategy?
+  // only applies when 2 guesses remain
+  // is there a guess that splits the candidates into subsets of 1?
+  function separable(candidates: number[]): boolean {
+    for (let g = 0; g < guessCount; g++) {
+      let collided = false
+      generation++
+      const row = g * answerCount
+      for (let i = 0; i < candidates.length; i++) {
+        const pattern = patternTable[row + candidates[i]]
+        if (stamps[pattern] === generation) {
+          collided = true
+          break
+        }
+        stamps[pattern] = generation
+      }
+      if (!collided) {
+        return true
+      }
+    }
+    return false
+  }
+
+  // reuse one set of arrays for each tree level
+  const levelOrderArrays = new Map<
+    number,
+    {
+      guessScores: number[]
+      patternCounts: number[]
+      scoreStarts: number[]
+      guessOrder: number[]
+    }
+  >()
+  /**
+   * order guesses using heuristic: minimize largest partition size.
+   * ties keep guess id order.
+   * guesses that don't split candidates are omitted.
+   * entries after kept are stale.
+   */
+
+  function orderGuesses(
+    candidates: number[],
+    numGuesses: number
+  ): { guessOrder: number[]; kept: number } {
+    let orderArrays = levelOrderArrays.get(numGuesses)
+    if (!orderArrays) {
+      orderArrays = {
+        guessScores: new Array<number>(guessCount).fill(0),
+        patternCounts: new Array<number>(PATTERNS).fill(0),
+        scoreStarts: new Array<number>(answerCount + 1).fill(0),
+        guessOrder: new Array<number>(guessCount).fill(0),
+      }
+      levelOrderArrays.set(numGuesses, orderArrays)
+    }
+    const { guessScores, patternCounts, scoreStarts, guessOrder } = orderArrays
+    const candidateCount = candidates.length
+
+    // score each guess by its largest group, counting guesses per score
+    scoreStarts.fill(0, 0, candidateCount + 1)
+    for (let g = 0; g < guessCount; g++) {
+      let largest = 0
+      const row = g * answerCount
+      for (let i = 0; i < candidateCount; i++) {
+        const count = ++patternCounts[patternTable[row + candidates[i]]]
+        if (count > largest) {
+          largest = count
+        }
+      }
+      // clear patterns
+      for (let i = 0; i < candidateCount; i++) {
+        patternCounts[patternTable[row + candidates[i]]] = 0
+      }
+      guessScores[g] = largest
+      // scoreStarts currently stores score counts
+      scoreStarts[largest]++
+    }
+
+    // counting sort: turn each score's count into its start position.
+    // skip non-splitting case of score === candidateCount
+    let kept = 0
+    for (let score = 1; score < candidateCount; score++) {
+      const count = scoreStarts[score]
+      scoreStarts[score] = kept
+      kept += count
+    }
+    for (let g = 0; g < guessCount; g++) {
+      const score = guessScores[g]
+      if (score < candidateCount) {
+        guessOrder[scoreStarts[score]++] = g
+      }
+    }
+
+    return { guessOrder, kept }
+  }
+
+  // is it solvable with partitioning strategy
+  function splittable(candidates: number[], numGuesses: number): boolean {
+    const { guessOrder, kept } = orderGuesses(candidates, numGuesses)
+    for (let i = 0; i < kept; i++) {
+      if (guessSolves(guessOrder[i], candidates, numGuesses)) {
+        return true
+      }
+    }
+    return false
+  }
+
+  function solvable(candidates: number[], numGuesses: number): boolean {
+    nodeVisits.set++
+    const candidateCount = candidates.length
+    if (numGuesses < 1 || candidateCount < 1) {
+      throw new Error(
+        `bad state: ${JSON.stringify({ numGuesses, candidateCount })}`
+      )
+    }
+
+    if (candidateCount === 1) {
+      return true
+    }
+
+    if (numGuesses === 1) {
+      return false
+    }
+
+    if (numGuesses === 2 && candidateCount === 2) {
+      return true
+    }
+
+    const setBounds = boundsFor(candidates)
+    if (setBounds.unsolvableIn(numGuesses)) {
+      return false
+    }
+    if (setBounds.solvableIn(numGuesses)) {
+      return true
+    }
+
+    const solved =
+      numGuesses === 2
+        ? separable(candidates)
+        : splittable(candidates, numGuesses)
+    if (solved) {
+      setBounds.setSolvableIn(numGuesses)
+    } else {
+      setBounds.setUnsolvableIn(numGuesses)
+    }
+    return solved
+  }
+
+  function guessesNeeded(candidates: number[]) {
+    let numGuesses = 1
+    while (!solvable(candidates, numGuesses)) {
+      numGuesses++
+    }
+    return numGuesses
+  }
+
+  /**
+   * the adversary's response to a guess: the pattern it picks, and how many
+   * more guesses the player then needs (0 when the guess is the answer)
+   */
+  function chooseResponse(
+    guess: string,
+    candidates: string[]
+  ): { pattern: number; guessesLeft: number } {
+    const options = partition(candidates.map(answerId), guessId(guess))
+
+    // the guess is the only answer left. any other lone option is forced,
+    // and the search below handles it
+    if (options.length === 1 && options[0].pattern === ALL_GREEN) {
+      return { pattern: ALL_GREEN, guessesLeft: 0 }
+    }
+
+    // heuristic for tie-breaker: assume biggest set is the hardest
+    // also allows for fail-fast optimization
+    const hardestFirst = options
+      .filter(({ pattern }) => pattern !== ALL_GREEN)
+      .sort((o1, o2) => o2.candidates.length - o1.candidates.length)
+
+    let highestGuesses: number = 0
+    let patternChoice: number | undefined = undefined
+
+    for (const { candidates, pattern } of hardestFirst) {
+      if (patternChoice !== undefined && solvable(candidates, highestGuesses)) {
+        continue
+      }
+      const numGuesses = guessesNeeded(candidates)
+      highestGuesses = numGuesses
+      patternChoice = pattern
+    }
+
+    if (patternChoice === undefined) {
+      throw new Error(`no pattern was chosen 🤔`)
+    }
+
+    if (patternChoice === ALL_GREEN) {
+      throw new Error(
+        `solution was chosen when multiple options were available 🤔`
+      )
+    }
+
+    return { pattern: patternChoice, guessesLeft: highestGuesses }
+  }
+
+  function choosePattern(guess: string, answers: string[]): number {
+    return chooseResponse(guess, answers).pattern
+  }
+
+  // the strategy contract: the response as a wordle pattern
+  const respond: Respond = (guess, answers) =>
+    decodePattern(choosePattern(guess, answers))
+
+  return {
+    guessWords,
+    guessId,
+    answerWords,
+    answerId,
+    patternTable,
+    nodeVisits,
+    partition,
+    orderGuesses,
+    separable,
+    splittable,
+    solvable,
+    guessesNeeded,
+    chooseResponse,
+    choosePattern,
+    respond,
+  }
+}

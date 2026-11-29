@@ -1,4 +1,4 @@
-import { Letter } from '../logic'
+import { Letter } from '../../shared/rules'
 import { CardColor } from '../ui/colors'
 import { KeyboardButton } from './KeyboardButton'
 

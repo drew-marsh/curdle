@@ -1,10 +1,11 @@
 import { LetterCard } from '../ui/LetterCard'
 import { Game } from '../hooks'
+import type { Strategy } from '../../shared/solver'
 
 export function Win(props: { game: Game }) {
   const { game } = props
   const numGuesses = game.guesses.length
-  const guessesColor = getWinTileColor(numGuesses, game.hardMode)
+  const guessesColor = getWinTileColor(numGuesses, game.strategy)
   return (
     <div className={`flex flex-col items-center space-y-1`}>
       <div className="flex items-center space-x-1">
@@ -25,8 +26,8 @@ export function Win(props: { game: Game }) {
   )
 }
 
-function getWinTileColor(numGuesses: number, hardMode: boolean) {
-  if (hardMode) {
+function getWinTileColor(numGuesses: number, strategy: Strategy) {
+  if (strategy === 'hurdle') {
     if (numGuesses === 5) {
       return 'green'
     }

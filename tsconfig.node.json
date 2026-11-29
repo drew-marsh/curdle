@@ -1,9 +1,8 @@
 {
+  // vite.config.ts (which vitest also reads) runs in node
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "composite": true,
-    "skipLibCheck": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler"
+    "types": ["node"]
   },
   "include": ["vite.config.ts"]
 }

@@ -9,6 +9,6 @@
   "tabWidth": 2,
   "trailingComma": "es5",
   "sortPackageJson": false,
-  "sortTailwindcss": { "stylesheet": "./src/index.css" },
+  "sortTailwindcss": { "stylesheet": "./src/app/index.css" },
   "ignorePatterns": []
 }

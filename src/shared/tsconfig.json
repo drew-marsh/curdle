@@ -1,0 +1,13 @@
+{
+  // code that runs in the browser and in node: no DOM, no node types.
+  // emits declarations so other projects can reference it instead of
+  // including its files
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../../build/types/shared"
+  },
+  "include": ["."]
+}

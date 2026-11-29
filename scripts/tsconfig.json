@@ -1,0 +1,13 @@
+{
+  // node scripts. emits declarations for the tests to reference
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "../build/types/scripts"
+  },
+  "include": ["."],
+  "references": [{ "path": "../src/shared" }]
+}
