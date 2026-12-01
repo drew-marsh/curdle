@@ -229,6 +229,24 @@ describe('solvable', () => {
 
     expect(fresh.solvable(candidates, 2)).toBe(false)
   })
+
+  it('counts only sets it computes, not memo hits or trivial sets', () => {
+    const fresh = makeHurdle(allGuessWords, atch)
+    const candidates = atch.map(fresh.answerId)
+
+    // too few guesses, or too few answers, to need the memo
+    fresh.solvable(candidates, 1)
+    fresh.solvable(candidates.slice(0, 2), 2)
+    expect(fresh.computed).toEqual({ separable: 0, splittable: 0 })
+
+    fresh.solvable(candidates, 2)
+    fresh.solvable(candidates, 2)
+    expect(fresh.computed).toEqual({ separable: 1, splittable: 0 })
+
+    fresh.solvable(candidates, 3)
+    fresh.solvable(candidates, 3)
+    expect(fresh.computed.splittable).toBe(1)
+  })
 })
 
 describe('splittable', () => {

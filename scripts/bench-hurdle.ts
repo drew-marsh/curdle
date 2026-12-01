@@ -25,9 +25,12 @@ function table(columns: [header: string, width: number][]) {
 
 const timeSince = (start: number) =>
   `${((performance.now() - start) / 1000).toFixed(2)}s`
-const nodeCounts = ({ nodeVisits }: Hurdle) => [
+// node visits, then the sets computed for the first time: the real work
+const nodeCounts = ({ nodeVisits, computed }: Hurdle) => [
   nodeVisits.guess.toLocaleString(),
   nodeVisits.set.toLocaleString(),
+  computed.separable.toLocaleString(),
+  computed.splittable.toLocaleString(),
 ]
 
 // the first response is precomputed, so each case times the second guess.
@@ -49,6 +52,8 @@ const caseRow = table([
   ['time', 8],
   ['guess nodes', 12],
   ['set nodes', 12],
+  ['separable', 9],
+  ['splittable', 10],
 ])
 for (const [first, second] of cases) {
   // a fresh solver per case, so no case starts from another's memo
@@ -60,7 +65,8 @@ for (const [first, second] of cases) {
   const start = performance.now()
   const response = solve('hurdle', second, previous)
   const seconds = timeSince(start)
-  // counted before guessesNeeded adds its own visits. the memo makes it quick
+  // counted before guessesNeeded adds its own visits and computed sets. the
+  // memo makes it quick
   const nodes = nodeCounts(hurdle)
   const left = candidatesFor([...previous, { word: second, pattern: response }])
   const needed = hurdle.guessesNeeded(left.map(hurdle.answerId))

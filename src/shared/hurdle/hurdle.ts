@@ -82,6 +82,10 @@ export function makeHurdle(
 
   // guess nodes are guessSolves calls, set nodes are solvable calls
   const nodeVisits = { guess: 0, set: 0 }
+  // sets solved for the first time, by the strategy that solved them.
+  // set nodes include memo hits and trivial sets, which are cheap; these
+  // memo misses are the real work
+  const computed = { separable: 0, splittable: 0 }
 
   const groupByPattern: (Partition | undefined)[] = new Array(ALL_GREEN + 1)
 
@@ -271,10 +275,14 @@ export function makeHurdle(
       return true
     }
 
-    const solved =
-      numGuesses === 2
-        ? separable(candidates)
-        : splittable(candidates, numGuesses)
+    let solved: boolean
+    if (numGuesses === 2) {
+      computed.separable++
+      solved = separable(candidates)
+    } else {
+      computed.splittable++
+      solved = splittable(candidates, numGuesses)
+    }
     if (solved) {
       setBounds.setSolvableIn(numGuesses)
     } else {
@@ -353,6 +361,7 @@ export function makeHurdle(
     answerId,
     patternTable,
     nodeVisits,
+    computed,
     partition,
     orderGuesses,
     separable,

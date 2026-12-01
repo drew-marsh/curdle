@@ -260,3 +260,14 @@ GHOST/AUDIO 585 1 133 4 2.06s 14,851 15,457
 - use web worker to avoid blocking main thread
 - start building full pattern table on page load
 - solve locally when possible - curdle mode or precomputed first guesses
+
+## 16
+
+- count sets computed for the first time (memo misses), split by separable and splittable
+- set nodes include memo hits and trivial sets, which are cheap, so node counts overstate savings from deduplicating work the memo already skips
+- e.g. skipping guesses that split the candidates the same way cut guess nodes 14,851 → 8,009 on GHOST/AUDIO, but computed sets stayed at 3,693 / 150 and time got slightly worse
+
+guesses answers pattern left needed time guess nodes set nodes separable splittable
+OLATE/PIRNS 160 0 10 3 0.04s 32 184 1 32
+HOUSE/ADIEU 324 55 42 4 0.53s 14,753 15,044 1,379 73
+GHOST/AUDIO 585 1 133 4 1.61s 14,851 15,457 3,693 150
