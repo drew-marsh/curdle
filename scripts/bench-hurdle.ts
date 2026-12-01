@@ -1,7 +1,12 @@
 import { loadPatternTable } from './pattern-io'
 import { type Hurdle } from '../src/shared/hurdle/hurdle'
-import { patternOf } from '../src/shared/hurdle/pattern'
-import { candidatesFor, type Guess } from '../src/shared/rules'
+import { buildPatternTable, patternOf } from '../src/shared/hurdle/pattern'
+import {
+  answerWords,
+  candidatesFor,
+  type Guess,
+  guessWords,
+} from '../src/shared/rules'
 import { makeSolver } from '../src/shared/solver'
 
 const patternTable = loadPatternTable()
@@ -33,6 +38,29 @@ const nodeCounts = ({ nodeVisits, computed }: Hurdle) => [
   computed.separable.toLocaleString(),
   computed.splittable.toLocaleString(),
 ]
+
+// building the table: every 10th guess against every answer, a tenth of the
+// full table spread across the whole guess list. the median of several builds
+const tableGuessWords = guessWords.filter((_, g) => g % 10 === 0)
+const buildTimes = Array.from({ length: 5 }, () => {
+  const start = performance.now()
+  buildPatternTable(tableGuessWords, answerWords)
+  return performance.now() - start
+}).sort((a, b) => a - b)
+console.log()
+table([
+  ['pattern table', 13],
+  ['guesses', 7],
+  ['answers', 7],
+  ['patterns', 9],
+  ['time', 8],
+])([
+  'build',
+  tableGuessWords.length,
+  answerWords.length,
+  (tableGuessWords.length * answerWords.length).toLocaleString(),
+  `${(buildTimes[2] / 1000).toFixed(3)}s`,
+])
 
 // the first response is precomputed, so each case times the second guess.
 // OLATE then PIRNS is fast. HOUSE then ADIEU, and GHOST then AUDIO, leave
