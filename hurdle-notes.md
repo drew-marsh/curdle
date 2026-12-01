@@ -271,3 +271,16 @@ guesses answers pattern left needed time guess nodes set nodes separable splitta
 OLATE/PIRNS 160 0 10 3 0.04s 32 184 1 32
 HOUSE/ADIEU 324 55 42 4 0.53s 14,753 15,044 1,379 73
 GHOST/AUDIO 585 1 133 4 1.61s 14,851 15,457 3,693 150
+
+## 17
+
+- superset pruning: a superset of an unsolvable set is unsolvable too
+- allows splittable to skip many branches
+- removed an optimization from guessSolves, where a non-splitting guess was an early return
+  - since those are removed in orderGuesses now it was unreachable anyway
+
+guesses answers pattern left needed time guess nodes set nodes separable splittable
+OLATE/PIRNS 160 0 10 3 0.05s 32 184 1 32
+HOUSE/ADIEU 324 55 42 4 0.29s 423 714 363 73
+GHOST/AUDIO 585 1 133 4 0.49s 758 1,351 627 150
+XVIII/QAJAQ 1549 0 816 4 1.91s 2,524 3,718 2,424 185

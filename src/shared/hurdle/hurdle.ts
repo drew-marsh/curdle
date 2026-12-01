@@ -23,6 +23,11 @@ export function makeWordIndex(words: string[]): (word: string) => number {
 
 export type Partition = { pattern: number; candidates: number[] }
 
+/** whether a guess solves its candidates, and if not, a group it can't */
+export type GuessResult =
+  | { solves: true }
+  | { solves: false; unsolvableGroup: number[] }
+
 /** the solvability bounds remembered for one candidate set */
 export type SetBounds = {
   unsolvableIn(numGuesses: number): boolean
@@ -107,14 +112,15 @@ export function makeHurdle(
   }
 
   /**
-   * the guess solves the remaining candidates in the allotted guesses
-   * the guess makes progress toward the solution now
+   * the guess solves the remaining candidates in the allotted guesses.
+   * when it doesn't, the result has the first group found that can't be
+   * solved in the guesses left after it.
    */
   function guessSolves(
     g: number,
     candidates: number[],
     numGuesses: number
-  ): boolean {
+  ): GuessResult {
     nodeVisits.guess++
     // redundant at time of writing
     if (numGuesses < 1) {
@@ -123,18 +129,29 @@ export function makeHurdle(
 
     const subsets = partition(candidates, g)
 
-    // optimization - if you don't split the set it's not a good guess
-    if (subsets.length === 1) {
-      return false
-    }
-
     // largest first: the hardest subset is the likeliest to fail, so a bad
     // guess is rejected sooner
     subsets.sort((s1, s2) => s2.candidates.length - s1.candidates.length)
 
-    return subsets.every(({ candidates }) =>
-      solvable(candidates, numGuesses - 1)
-    )
+    for (const { candidates: group } of subsets) {
+      if (!solvable(group, numGuesses - 1)) {
+        return { solves: false, unsolvableGroup: group }
+      }
+    }
+    return { solves: true }
+  }
+
+  // does the guess give every candidate in the group the same color? then
+  // the group stays together, inside one of the guess's groups
+  function keepsTogether(g: number, group: number[]): boolean {
+    const row = g * answerCount
+    const color = patternTable[row + group[0]]
+    for (let i = 1; i < group.length; i++) {
+      if (patternTable[row + group[i]] !== color) {
+        return false
+      }
+    }
+    return true
   }
 
   let generation = 0
@@ -238,10 +255,20 @@ export function makeHurdle(
   // is it solvable with partitioning strategy
   function splittable(candidates: number[], numGuesses: number): boolean {
     const { guessOrder, kept } = orderGuesses(candidates, numGuesses)
+    // groups that earlier guesses left unsolvable in numGuesses - 1.
+    // a superset of an unsolvable set is unsolvable too, so a guess that
+    // keeps one of them together fails without searching
+    const unsolvableGroups: number[][] = []
     for (let i = 0; i < kept; i++) {
-      if (guessSolves(guessOrder[i], candidates, numGuesses)) {
+      const g = guessOrder[i]
+      if (unsolvableGroups.some(group => keepsTogether(g, group))) {
+        continue
+      }
+      const result = guessSolves(g, candidates, numGuesses)
+      if (result.solves) {
         return true
       }
+      unsolvableGroups.push(result.unsolvableGroup)
     }
     return false
   }

@@ -35,11 +35,14 @@ const nodeCounts = ({ nodeVisits, computed }: Hurdle) => [
 
 // the first response is precomputed, so each case times the second guess.
 // OLATE then PIRNS is fast. HOUSE then ADIEU, and GHOST then AUDIO, leave
-// sets needing 4 more guesses, so they are slow and slower
+// sets needing 4 more guesses, so they are slow and slower. XVIII leaves the
+// biggest pool of any first guess, and QAJAQ leaves over half of it: the
+// largest sets to search
 const cases: [first: string, second: string][] = [
   ['OLATE', 'PIRNS'],
   ['HOUSE', 'ADIEU'],
   ['GHOST', 'AUDIO'],
+  ['XVIII', 'QAJAQ'],
 ]
 
 console.log()
