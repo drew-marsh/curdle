@@ -284,3 +284,18 @@ OLATE/PIRNS 160 0 10 3 0.05s 32 184 1 32
 HOUSE/ADIEU 324 55 42 4 0.29s 423 714 363 73
 GHOST/AUDIO 585 1 133 4 0.49s 758 1,351 627 150
 XVIII/QAJAQ 1549 0 816 4 1.91s 2,524 3,718 2,424 185
+
+## 18
+
+- trap memo
+- separable is dominating cpu time
+- during separable, we can identify a set of candidates that are not separable by any guess - a 'trap'
+- any set containing the trap is unseparable
+- decent gains here but we may have reached the point where the complexity is not worth the performance
+- getting into the weeds
+
+guesses answers pattern left needed time guess nodes set nodes trap separable splittable
+OLATE/PIRNS 160 0 10 3 0.04s 32 184 0 1 32
+HOUSE/ADIEU 324 55 42 4 0.15s 423 714 199 164 73
+GHOST/AUDIO 585 1 133 4 0.36s 758 1,351 242 385 150
+XVIII/QAJAQ 1549 0 816 4 1.11s 2,524 3,718 1,509 915 185

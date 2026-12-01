@@ -29,6 +29,7 @@ const timeSince = (start: number) =>
 const nodeCounts = ({ nodeVisits, computed }: Hurdle) => [
   nodeVisits.guess.toLocaleString(),
   nodeVisits.set.toLocaleString(),
+  computed.trap.toLocaleString(),
   computed.separable.toLocaleString(),
   computed.splittable.toLocaleString(),
 ]
@@ -55,6 +56,7 @@ const caseRow = table([
   ['time', 8],
   ['guess nodes', 12],
   ['set nodes', 12],
+  ['trap', 5],
   ['separable', 9],
   ['splittable', 10],
 ])

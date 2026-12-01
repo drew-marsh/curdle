@@ -237,15 +237,55 @@ describe('solvable', () => {
     // too few guesses, or too few answers, to need the memo
     fresh.solvable(candidates, 1)
     fresh.solvable(candidates.slice(0, 2), 2)
-    expect(fresh.computed).toEqual({ separable: 0, splittable: 0 })
+    expect(fresh.computed).toEqual({
+      trap: 0,
+      separable: 0,
+      splittable: 0,
+    })
 
     fresh.solvable(candidates, 2)
     fresh.solvable(candidates, 2)
-    expect(fresh.computed).toEqual({ separable: 1, splittable: 0 })
+    expect(fresh.computed).toEqual({
+      trap: 0,
+      separable: 1,
+      splittable: 0,
+    })
 
     fresh.solvable(candidates, 3)
     fresh.solvable(candidates, 3)
     expect(fresh.computed.splittable).toBe(1)
+  })
+
+  it('fails a superset of a set it could not separate without scanning', () => {
+    const fresh = makeHurdle(allGuessWords, fullGuessAnswers)
+    const withAtch = (words: string[]) =>
+      [...atch, ...words].map(fresh.answerId).sort((a1, a2) => a1 - a2)
+
+    expect(fresh.solvable(withAtch([]), 2)).toBe(false)
+    expect(fresh.computed).toEqual({
+      trap: 0,
+      separable: 1,
+      splittable: 0,
+    })
+
+    // not in the memo, but containing _ATCH means no guess separates them
+    expect(fresh.solvable(withAtch(['CRANE']), 2)).toBe(false)
+    expect(fresh.solvable(withAtch(['SLOTH', 'ABBEY']), 2)).toBe(false)
+    expect(fresh.computed).toEqual({
+      trap: 2,
+      separable: 1,
+      splittable: 0,
+    })
+  })
+
+  it('still separates sets that contain only part of a trap', () => {
+    const fresh = makeHurdle(allGuessWords, fullGuessAnswers)
+    const ids = (words: string[]) =>
+      words.map(fresh.answerId).sort((a1, a2) => a1 - a2)
+
+    expect(fresh.solvable(ids(atch), 2)).toBe(false)
+    expect(fresh.solvable(ids(['BATCH', 'CATCH', 'CRANE']), 2)).toBe(true)
+    expect(fresh.computed.trap).toBe(0)
   })
 })
 

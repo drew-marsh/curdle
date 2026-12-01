@@ -89,8 +89,8 @@ export function makeHurdle(
   const nodeVisits = { guess: 0, set: 0 }
   // sets solved for the first time, by the strategy that solved them.
   // set nodes include memo hits and trivial sets, which are cheap; these
-  // memo misses are the real work
-  const computed = { separable: 0, splittable: 0 }
+  // memo misses are the real work. trap counts early trap detection
+  const computed = { trap: 0, separable: 0, splittable: 0 }
 
   const groupByPattern: (Partition | undefined)[] = new Array(ALL_GREEN + 1)
 
@@ -154,29 +154,89 @@ export function makeHurdle(
     return true
   }
 
-  let generation = 0
-  const stamps = Array.from({ length: ALL_GREEN + 1 }).fill(0)
+  let collisionGen = 0
+  const collisionStamps = new Array<number>(PATTERNS).fill(0)
+  const stampedBy = new Array<number>(PATTERNS).fill(0)
 
-  // is it solvable by separation strategy?
-  // only applies when 2 guesses remain
-  // is there a guess that splits the candidates into subsets of 1?
+  /**
+   * traps: candidate sets that are not separable
+   * a set containing one isn't separable either
+   * collected by observation during separable
+   * used for an early return during solvable
+   * trapsByFirst[a] lists the traps whose first member is a
+   * map gives each answer its own list. fill([]) alone would share one
+   */
+  const trapsByFirst = new Array<number[][]>(answerCount)
+    .fill([])
+    .map((): number[][] => [])
+  // answers in the set being checked, during a containsTrap call
+  const isTrapMember = new Array<boolean>(answerCount).fill(false)
+
+  /**
+   * do the candidates contain a known trap?
+   * if so they are unseparable
+   */
+  function containsTrap(candidates: number[]): boolean {
+    isTrapMember.fill(false)
+    for (const a of candidates) {
+      isTrapMember[a] = true
+    }
+    for (const a of candidates) {
+      for (const trap of trapsByFirst[a]) {
+        let contained = true
+        for (let i = 1; i < trap.length; i++) {
+          if (!isTrapMember[trap[i]]) {
+            contained = false
+            break
+          }
+        }
+        if (contained) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  // candidate indexes in a colliding pair, during a separable call
+  const inTrap = new Array<boolean>(answerCount).fill(false)
+
+  /**
+   * is it solvable by separation strategy?
+   * only applies when 2 guesses remain
+   * is there a guess that splits the candidates into subsets of 1?
+   */
   function separable(candidates: number[]): boolean {
+    inTrap.fill(false)
     for (let g = 0; g < guessCount; g++) {
       let collided = false
-      generation++
+      collisionGen++
       const row = g * answerCount
       for (let i = 0; i < candidates.length; i++) {
         const pattern = patternTable[row + candidates[i]]
-        if (stamps[pattern] === generation) {
+        if (collisionStamps[pattern] === collisionGen) {
+          inTrap[i] = true
+          inTrap[stampedBy[pattern]] = true
           collided = true
           break
         }
-        stamps[pattern] = generation
+        collisionStamps[pattern] = collisionGen
+        stampedBy[pattern] = i
       }
       if (!collided) {
         return true
       }
     }
+
+    // every guess has a colliding candidate pair
+    // the union of those candidates is a trap
+    const trap: number[] = []
+    for (let i = 0; i < candidates.length; i++) {
+      if (inTrap[i]) {
+        trap.push(candidates[i])
+      }
+    }
+    trapsByFirst[trap[0]].push(trap)
     return false
   }
 
@@ -303,7 +363,10 @@ export function makeHurdle(
     }
 
     let solved: boolean
-    if (numGuesses === 2) {
+    if (numGuesses === 2 && containsTrap(candidates)) {
+      computed.trap++
+      solved = false
+    } else if (numGuesses === 2) {
       computed.separable++
       solved = separable(candidates)
     } else {
