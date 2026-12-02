@@ -299,3 +299,14 @@ OLATE/PIRNS 160 0 10 3 0.04s 32 184 0 1 32
 HOUSE/ADIEU 324 55 42 4 0.15s 423 714 199 164 73
 GHOST/AUDIO 585 1 133 4 0.36s 758 1,351 242 385 150
 XVIII/QAJAQ 1549 0 816 4 1.11s 2,524 3,718 1,509 915 185
+
+## 19
+
+- let's see how fast we can get the pattern table build - currently a problematic 10s
+- runs for the whole table once on load, so player must wait
+- patternOf is called 34M times so there's obvious room for improvement
+- simple optimizations (remove optimization, precompute Math.pow values) bring it to 2s
+- (many hours & claude conversations later)
+  - replaced all unnecessary loops & ifs with fancy bit operations.
+  - eliminated redundant letter position lookups
+  - down to 0.04s

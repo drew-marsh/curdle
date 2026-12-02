@@ -6,6 +6,7 @@ import {
 import { makeHurdle } from '../../../src/shared/hurdle/hurdle'
 import {
   ALL_GREEN,
+  buildPatternTable,
   decodePattern,
   patternOf,
 } from '../../../src/shared/hurdle/pattern'
@@ -42,6 +43,19 @@ describe('patternTable', () => {
         )
       }
     }
+  })
+
+  // every 50th guess against every answer: repeated letters in all their
+  // arrangements, and both lists' full spread of letters
+  it('matches patternOf across the word lists', () => {
+    const guessWords = allGuessWords.filter((_, g) => g % 50 === 0)
+    const expected = new Uint8Array(guessWords.length * allAnswerWords.length)
+    guessWords.forEach((guess, g) => {
+      allAnswerWords.forEach((answer, a) => {
+        expected[g * allAnswerWords.length + a] = patternOf(guess, answer)
+      })
+    })
+    expect(buildPatternTable(guessWords, allAnswerWords)).toEqual(expected)
   })
 })
 
