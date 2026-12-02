@@ -10,10 +10,10 @@ function App() {
   useKeyDownListener(game)
 
   return (
-    <div className="flex h-dvh justify-center">
-      <div className="flex h-dvh w-full max-w-[430px] flex-col sm:h-[90dvh]">
+    <div className="flex h-dvh items-center justify-center">
+      <div className="flex h-dvh w-full max-w-[430px] flex-col sm:h-auto">
         <Header game={game} />
-        <div className="flex h-full flex-col items-center justify-between">
+        <div className="flex h-full flex-col items-center justify-between sm:h-auto sm:justify-start sm:gap-4">
           <GameGrid game={game} />
           {game.win && <Win game={game} />}
           <Keyboard guesses={game.guesses} handleKey={getKeyHandler(game)} />

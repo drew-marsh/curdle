@@ -9,7 +9,7 @@ export function Info(props: {
 }) {
   const { ref, hide } = useInfo(props.visible, props.setVisible)
   return (
-    <dialog ref={ref} className="max-w-[430px] rounded-lg p-7">
+    <dialog ref={ref} className="m-auto max-w-[430px] rounded-lg p-7">
       {props.strategy === 'hurdle' ? <HurdleContent /> : <CurdleContent />}
       <div className="flex justify-end">
         <button
@@ -56,7 +56,7 @@ function CurdleContent() {
         <div className="inline-block">
           <LetterCard letter="?" color="green" fontSize="text-base" />
         </div>{' '}
-        then you've solved the Curdle in the fewest possible guesses!
+        then you've found the shortest solution
       </div>
       <br />
       <p>Happy Curdling!</p>
@@ -80,7 +80,7 @@ function HurdleContent() {
         <div className="inline-block">
           <LetterCard letter="?" color="green" fontSize="text-base" />
         </div>{' '}
-        then you've found an optimal solution!
+        then you've found the shortest solution
       </div>
       <br />
       <p>Happy Hurdling!</p>

@@ -1,10 +1,7 @@
-import { HelpOutline } from '../ui/icons'
 import React, { useState } from 'react'
-import { LetterCard } from '../ui/LetterCard'
-import { Info } from './Info'
 import { twMerge } from 'tailwind-merge'
+import { Info } from './Info'
 import { Game } from '../hooks'
-import type { Strategy } from '../../shared/solver'
 
 type HeaderProps = {
   game: Game
@@ -15,78 +12,141 @@ export function Header(props: HeaderProps) {
 
   const [dialogVisible, setDialogVisible] = useState(false)
 
-  const { topRight, bottomLeft } = marginText(game.strategy)
+  const otherStrategy = game.strategy === 'curdle' ? 'Hurdle' : 'Curdle'
+  const modeLetter = game.strategy === 'hurdle' ? 'H' : 'C'
+  const modeName = game.strategy === 'hurdle' ? 'hard' : 'easy'
 
   return (
-    <div className={'flex justify-between pb-6'}>
+    <div className="mx-2 pt-4 sm:pt-0">
       <Info
         visible={dialogVisible}
         setVisible={setDialogVisible}
         strategy={game.strategy}
       />
-      <button
-        className="flex w-5 items-start justify-start py-1"
-        onClick={clickHandler(() => setDialogVisible(true))}
-      >
-        <HelpOutline width={24} height={15} className="text-red-900" />
-      </button>
-      <div className="flex-col">
-        <div className="flex">
-          <div className="h-4 w-1/2" />
-          <p className="ml-2 flex w-1/2 items-end text-left font-sans text-xs font-bold text-red-900">
-            {topRight.text}
-          </p>
-        </div>
-        <div className="flex space-x-1">
-          <FirstLetterCard {...game} />
-          <button onClick={clickHandler(game.undo)}>
-            <LetterCard color="black" letter="U" />
-          </button>
-          <button onClick={clickHandler(game.redo)}>
-            <LetterCard color="red" letter="R" />
-          </button>
-          <LetterCard color="black" letter="D" />
-          <LetterCard color="red" letter="L" />
-          <LetterCard color="black" letter="E" />
-        </div>
-        <div className="flex">
-          <p
-            className={twMerge(
-              'mr-2 w-1/2 text-xs font-bold',
-              bottomLeft.alignment
-            )}
-          >
-            {bottomLeft.text}
-          </p>
-          <div className="w-1/2" />
-        </div>
+      <div className="flex justify-center gap-1 pb-3">
+        {game.canToggleStrategy ? (
+          <HeaderButton
+            letter={modeLetter}
+            caption="mode"
+            label={`Switch to ${otherStrategy}`}
+            onClick={game.toggleStrategy}
+          />
+        ) : (
+          <HeaderLetter letter={modeLetter} />
+        )}
+        <HeaderButton
+          letter="U"
+          caption="undo"
+          label="Undo (←)"
+          onClick={game.undo}
+        />
+        <HeaderButton
+          letter="R"
+          caption="redo"
+          label="Redo (→)"
+          onClick={game.redo}
+        />
+        <HeaderButton
+          letter="D"
+          caption="dev"
+          label="Curdle on GitHub"
+          href="https://github.com/drew-marsh/curdle"
+        />
+        <HeaderButton
+          letter="L"
+          caption="learn"
+          label="Learn how to play"
+          onClick={() => setDialogVisible(true)}
+        />
+        <HeaderLetter letter="E" />
       </div>
-      <div className="w-5" />
+      <ModeDivider mode={modeName} />
     </div>
   )
 }
 
-function FirstLetterCard(game: Game) {
-  const card = (
-    <LetterCard color="red" letter={game.strategy === 'hurdle' ? 'H' : 'C'} />
+// the line under the header, labelled with the current mode
+function ModeDivider(props: { mode: string }) {
+  return (
+    <div className="mb-1 flex items-center gap-2">
+      <div className="h-px flex-1 bg-neutral-200" />
+      <span className="font-sans text-[10px] leading-3 font-medium tracking-widest text-slate-400 uppercase">
+        {props.mode} mode
+      </span>
+      <div className="h-px flex-1 bg-neutral-200" />
+    </div>
   )
-  if (!game.canToggleStrategy) {
-    return card
-  }
-  return <button onClick={clickHandler(game.toggleStrategy)}>{card}</button>
 }
 
-function marginText(strategy: Strategy) {
-  if (strategy === 'curdle') {
-    return {
-      topRight: { text: 'wor' },
-      bottomLeft: { text: 'sed', alignment: 'text-right' },
-    }
+const tileClasses =
+  'flex h-8 w-8 items-center justify-center rounded-md border-2 border-slate-700 font-sans text-lg font-bold text-slate-700'
+
+// a plain letter, with an empty caption line so it lines up with the buttons
+function HeaderLetter(props: { letter: string }) {
+  return (
+    <div className="flex flex-col items-center">
+      <span className={tileClasses}>{props.letter}</span>
+      <Caption text="" />
+    </div>
+  )
+}
+
+const buttonClasses = 'group flex w-8 flex-col items-center'
+
+// a letter that's also a button (or a link): shaded like a key, labelled
+// underneath
+function HeaderButton(
+  props: {
+    letter: string
+    caption: string
+    label: string
+  } & ({ onClick: () => void } | { href: string })
+) {
+  const content = (
+    <>
+      <span
+        className={twMerge(
+          tileClasses,
+          'bg-slate-100 shadow-[0_2px_0_var(--color-slate-700)] group-hover:bg-slate-200 group-active:translate-y-0.5 group-active:shadow-none'
+        )}
+      >
+        {props.letter}
+      </span>
+      <Caption text={props.caption} />
+    </>
+  )
+  if ('href' in props) {
+    return (
+      <a
+        className={buttonClasses}
+        aria-label={props.label}
+        title={props.label}
+        href={props.href}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {content}
+      </a>
+    )
   }
-  return {
-    topRight: { text: ' ' },
-    bottomLeft: { text: 'ard mode', alignment: 'text-left' },
-  }
+  return (
+    <button
+      className={buttonClasses}
+      aria-label={props.label}
+      title={props.label}
+      onClick={clickHandler(props.onClick)}
+    >
+      {content}
+    </button>
+  )
+}
+
+function Caption(props: { text: string }) {
+  return (
+    <span className="mt-1 h-3 font-sans text-[10px] leading-3 font-medium tracking-wide whitespace-nowrap text-slate-500 uppercase">
+      {props.text}
+    </span>
+  )
 }
 
 function clickHandler(fn: () => void) {
