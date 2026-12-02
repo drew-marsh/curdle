@@ -10,9 +10,5 @@
     "outDir": null
   },
   "include": ["."],
-  "references": [
-    { "path": "../src/shared" },
-    { "path": "../src/app" },
-    { "path": "../scripts" }
-  ]
+  "references": [{ "path": "../src/shared" }, { "path": "../src/app" }]
 }

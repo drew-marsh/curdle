@@ -1,6 +1,4 @@
-import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { loadPatternTable, patternTablePath } from '../../scripts/pattern-io'
 import { choosePattern } from '../../src/shared/curdle'
 import { makeHurdle } from '../../src/shared/hurdle/hurdle'
 import {
@@ -17,12 +15,8 @@ import {
   wordlePattern,
 } from '../../src/shared/rules'
 
-// the hurdle tests load the saved pattern table, or build it if it isn't
-// saved, which takes seconds
+// hurdle searches take seconds
 const SLOW = 60_000
-const patternTable = existsSync(patternTablePath)
-  ? loadPatternTable()
-  : undefined
 
 // the answers consistent with every guess's pattern
 function consistentAnswers(guesses: Guess[]) {
@@ -57,7 +51,7 @@ describe('decodePattern', () => {
 
 describe('solve', () => {
   // one solver for the file, so the pattern table is built at most once
-  const { solve } = makeSolver(patternTable)
+  const { solve } = makeSolver()
 
   it('rejects words that are not valid guesses', () => {
     expect(() => solve('curdle', 'XXXXX', [])).toThrow()
@@ -121,7 +115,7 @@ describe('solve', () => {
   it(
     'the precomputed first response matches a live search',
     () => {
-      const hurdle = makeHurdle(guessWords, answerWords, patternTable)
+      const hurdle = makeHurdle(guessWords, answerWords)
       expect(hurdle.choosePattern('RAISE', answerWords)).toBe(
         hurdleFirstResponse.RAISE
       )

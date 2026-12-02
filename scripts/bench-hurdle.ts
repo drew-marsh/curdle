@@ -1,4 +1,3 @@
-import { loadPatternTable } from './pattern-io'
 import { type Hurdle } from '../src/shared/hurdle/hurdle'
 import { buildPatternTable, patternOf } from '../src/shared/hurdle/pattern'
 import {
@@ -8,8 +7,6 @@ import {
   guessWords,
 } from '../src/shared/rules'
 import { makeSolver } from '../src/shared/solver'
-
-const patternTable = loadPatternTable()
 
 // prints a text table: columns padded to a width, the first left aligned and
 // the rest right. returns a function that prints one row
@@ -90,7 +87,7 @@ const caseRow = table([
 ])
 for (const [first, second] of cases) {
   // a fresh solver per case, so no case starts from another's memo
-  const { solve, hurdle } = makeSolver(patternTable)
+  const { solve, hurdle } = makeSolver()
   const previous: Guess[] = [
     { word: first, pattern: solve('hurdle', first, []) },
   ]
