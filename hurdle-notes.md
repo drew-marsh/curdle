@@ -310,3 +310,8 @@ XVIII/QAJAQ 1549 0 816 4 1.11s 2,524 3,718 1,509 915 185
   - replaced all unnecessary loops & ifs with fancy bit operations.
   - eliminated redundant letter position lookups
   - down to 0.04s
+
+## 20
+
+- prevent the bounds memo from overflowing
+- memo now rolls over in two generations of 100k entries

@@ -3,7 +3,7 @@ import {
   answerWords as allAnswerWords,
   guessWords as allGuessWords,
 } from '../../../src/shared/rules'
-import { makeHurdle } from '../../../src/shared/hurdle/hurdle'
+import { makeBoundsMemo, makeHurdle } from '../../../src/shared/hurdle/hurdle'
 import {
   ALL_GREEN,
   buildPatternTable,
@@ -457,5 +457,54 @@ describe('respond', () => {
       decodePattern(patternOf('SLOTH', 'BATCH'))
     )
     expect(hurdle.respond('CRANE', ['CRANE'])).toEqual(Array(5).fill('green'))
+  })
+})
+
+describe('makeBoundsMemo', () => {
+  // each set is a lone answer id, so set i is [i]
+  const remember = (boundsFor: ReturnType<typeof makeBoundsMemo>, i: number) =>
+    boundsFor([i]).setSolvableIn(3)
+  const remembered = (
+    boundsFor: ReturnType<typeof makeBoundsMemo>,
+    i: number
+  ) => boundsFor([i]).solvableIn(3)
+
+  it('remembers bounds', () => {
+    const boundsFor = makeBoundsMemo()
+    boundsFor([0, 1]).setSolvableIn(3)
+    expect(boundsFor([0, 1]).solvableIn(2)).toBe(false)
+    expect(boundsFor([0, 1]).solvableIn(3)).toBe(true)
+    expect(boundsFor([0, 1]).solvableIn(4)).toBe(true)
+    boundsFor([0, 1]).setUnsolvableIn(2)
+    expect(boundsFor([0, 1]).unsolvableIn(2)).toBe(true)
+    expect(boundsFor([0, 1]).unsolvableIn(3)).toBe(false)
+    expect(boundsFor([0, 2]).solvableIn(3)).toBe(false)
+    expect(boundsFor([0, 2]).unsolvableIn(2)).toBe(false)
+  })
+
+  it('keeps the previous generation when it rolls over', () => {
+    const boundsFor = makeBoundsMemo(2)
+    for (const i of [0, 1, 2]) remember(boundsFor, i)
+    expect(remembered(boundsFor, 0)).toBe(true)
+  })
+
+  it('forgets a set after two rollovers', () => {
+    const boundsFor = makeBoundsMemo(2)
+    for (const i of [0, 1, 2, 3, 4]) remember(boundsFor, i)
+    expect(remembered(boundsFor, 0)).toBe(false)
+    expect(remembered(boundsFor, 1)).toBe(false)
+    expect(remembered(boundsFor, 2)).toBe(true)
+  })
+
+  it('carries a set looked up in the previous generation forward', () => {
+    const boundsFor = makeBoundsMemo(2)
+    // 0 and 1 roll over when 2 is added
+    for (const i of [0, 1, 2]) remember(boundsFor, i)
+    // the lookup moves 0 into the current generation, which rolls over when 3
+    // is added, dropping 1
+    boundsFor([0])
+    for (const i of [3, 4]) remember(boundsFor, i)
+    expect(remembered(boundsFor, 0)).toBe(true)
+    expect(remembered(boundsFor, 1)).toBe(false)
   })
 })

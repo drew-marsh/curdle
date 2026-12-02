@@ -39,15 +39,34 @@ export type SetBounds = {
 /** looks up a candidate set's bounds in a memo */
 export type BoundsMemo = (candidates: number[]) => SetBounds
 
-// memo of solvability bounds for a candidate set
-// prevents recomputing of set solvability
 // lower: fewest guesses it might be solved in (unsolvable below it)
 // upper: guesses it is known to be solvable in
-export function makeBoundsMemo(): BoundsMemo {
-  const bounds = new Map<string, { lower: number; upper: number }>()
+type Bounds = { lower: number; upper: number }
+const MEMO_GENERATION_SIZE = 100_000
+
+// memo of solvability bounds for a candidate set
+// prevents recomputing of set solvability
+// rolls over to avoid overgrowth
+export function makeBoundsMemo(
+  generationSize = MEMO_GENERATION_SIZE
+): BoundsMemo {
+  let current = new Map<string, Bounds>()
+  let previous = new Map<string, Bounds>()
+  function store(key: string, entry: Bounds) {
+    if (current.size >= generationSize) {
+      previous = current
+      current = new Map()
+    }
+    current.set(key, entry)
+  }
   return function boundsFor(candidates: number[]) {
     const key = candidates.join(',')
-    let entry = bounds.get(key)
+    let entry = current.get(key)
+    if (!entry) {
+      entry = previous.get(key)
+      // a set still in use moves to current, so it survives the next rollover
+      if (entry) store(key, entry)
+    }
     return {
       unsolvableIn(numGuesses: number) {
         return numGuesses < (entry?.lower ?? 0)
@@ -59,14 +78,14 @@ export function makeBoundsMemo(): BoundsMemo {
         if (entry) entry.lower = numGuesses + 1
         else {
           entry = { lower: numGuesses + 1, upper: Infinity }
-          bounds.set(key, entry)
+          store(key, entry)
         }
       },
       setSolvableIn(numGuesses: number) {
         if (entry) entry.upper = numGuesses
         else {
           entry = { lower: 0, upper: numGuesses }
-          bounds.set(key, entry)
+          store(key, entry)
         }
       },
     }
