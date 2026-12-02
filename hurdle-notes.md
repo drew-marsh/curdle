@@ -260,3 +260,58 @@ GHOST/AUDIO 585 1 133 4 2.06s 14,851 15,457
 - use web worker to avoid blocking main thread
 - start building full pattern table on page load
 - solve locally when possible - curdle mode or precomputed first guesses
+
+## 16
+
+- count sets computed for the first time (memo misses), split by separable and splittable
+- set nodes include memo hits and trivial sets, which are cheap, so node counts overstate savings from deduplicating work the memo already skips
+- e.g. skipping guesses that split the candidates the same way cut guess nodes 14,851 → 8,009 on GHOST/AUDIO, but computed sets stayed at 3,693 / 150 and time got slightly worse
+
+guesses answers pattern left needed time guess nodes set nodes separable splittable
+OLATE/PIRNS 160 0 10 3 0.04s 32 184 1 32
+HOUSE/ADIEU 324 55 42 4 0.53s 14,753 15,044 1,379 73
+GHOST/AUDIO 585 1 133 4 1.61s 14,851 15,457 3,693 150
+
+## 17
+
+- superset pruning: a superset of an unsolvable set is unsolvable too
+- allows splittable to skip many branches
+- removed an optimization from guessSolves, where a non-splitting guess was an early return
+  - since those are removed in orderGuesses now it was unreachable anyway
+
+guesses answers pattern left needed time guess nodes set nodes separable splittable
+OLATE/PIRNS 160 0 10 3 0.05s 32 184 1 32
+HOUSE/ADIEU 324 55 42 4 0.29s 423 714 363 73
+GHOST/AUDIO 585 1 133 4 0.49s 758 1,351 627 150
+XVIII/QAJAQ 1549 0 816 4 1.91s 2,524 3,718 2,424 185
+
+## 18
+
+- trap memo
+- separable is dominating cpu time
+- during separable, we can identify a set of candidates that are not separable by any guess - a 'trap'
+- any set containing the trap is unseparable
+- decent gains here but we may have reached the point where the complexity is not worth the performance
+- getting into the weeds
+
+guesses answers pattern left needed time guess nodes set nodes trap separable splittable
+OLATE/PIRNS 160 0 10 3 0.04s 32 184 0 1 32
+HOUSE/ADIEU 324 55 42 4 0.15s 423 714 199 164 73
+GHOST/AUDIO 585 1 133 4 0.36s 758 1,351 242 385 150
+XVIII/QAJAQ 1549 0 816 4 1.11s 2,524 3,718 1,509 915 185
+
+## 19
+
+- let's see how fast we can get the pattern table build - currently a problematic 10s
+- runs for the whole table once on load, so player must wait
+- patternOf is called 34M times so there's obvious room for improvement
+- simple optimizations (remove optimization, precompute Math.pow values) bring it to 2s
+- (many hours & claude conversations later)
+  - replaced all unnecessary loops & ifs with fancy bit operations.
+  - eliminated redundant letter position lookups
+  - down to 0.04s
+
+## 20
+
+- prevent the bounds memo from overflowing
+- memo now rolls over in two generations of 100k entries

@@ -23,6 +23,11 @@ export function makeWordIndex(words: string[]): (word: string) => number {
 
 export type Partition = { pattern: number; candidates: number[] }
 
+/** whether a guess solves its candidates, and if not, a group it can't */
+export type GuessResult =
+  | { solves: true }
+  | { solves: false; unsolvableGroup: number[] }
+
 /** the solvability bounds remembered for one candidate set */
 export type SetBounds = {
   unsolvableIn(numGuesses: number): boolean
@@ -34,15 +39,34 @@ export type SetBounds = {
 /** looks up a candidate set's bounds in a memo */
 export type BoundsMemo = (candidates: number[]) => SetBounds
 
-// memo of solvability bounds for a candidate set
-// prevents recomputing of set solvability
 // lower: fewest guesses it might be solved in (unsolvable below it)
 // upper: guesses it is known to be solvable in
-export function makeBoundsMemo(): BoundsMemo {
-  const bounds = new Map<string, { lower: number; upper: number }>()
+type Bounds = { lower: number; upper: number }
+const MEMO_GENERATION_SIZE = 100_000
+
+// memo of solvability bounds for a candidate set
+// prevents recomputing of set solvability
+// rolls over to avoid overgrowth
+export function makeBoundsMemo(
+  generationSize = MEMO_GENERATION_SIZE
+): BoundsMemo {
+  let current = new Map<string, Bounds>()
+  let previous = new Map<string, Bounds>()
+  function store(key: string, entry: Bounds) {
+    if (current.size >= generationSize) {
+      previous = current
+      current = new Map()
+    }
+    current.set(key, entry)
+  }
   return function boundsFor(candidates: number[]) {
     const key = candidates.join(',')
-    let entry = bounds.get(key)
+    let entry = current.get(key)
+    if (!entry) {
+      entry = previous.get(key)
+      // a set still in use moves to current, so it survives the next rollover
+      if (entry) store(key, entry)
+    }
     return {
       unsolvableIn(numGuesses: number) {
         return numGuesses < (entry?.lower ?? 0)
@@ -54,14 +78,14 @@ export function makeBoundsMemo(): BoundsMemo {
         if (entry) entry.lower = numGuesses + 1
         else {
           entry = { lower: numGuesses + 1, upper: Infinity }
-          bounds.set(key, entry)
+          store(key, entry)
         }
       },
       setSolvableIn(numGuesses: number) {
         if (entry) entry.upper = numGuesses
         else {
           entry = { lower: 0, upper: numGuesses }
-          bounds.set(key, entry)
+          store(key, entry)
         }
       },
     }
@@ -82,6 +106,10 @@ export function makeHurdle(
 
   // guess nodes are guessSolves calls, set nodes are solvable calls
   const nodeVisits = { guess: 0, set: 0 }
+  // sets solved for the first time, by the strategy that solved them.
+  // set nodes include memo hits and trivial sets, which are cheap; these
+  // memo misses are the real work. trap counts early trap detection
+  const computed = { trap: 0, separable: 0, splittable: 0 }
 
   const groupByPattern: (Partition | undefined)[] = new Array(ALL_GREEN + 1)
 
@@ -103,14 +131,15 @@ export function makeHurdle(
   }
 
   /**
-   * the guess solves the remaining candidates in the allotted guesses
-   * the guess makes progress toward the solution now
+   * the guess solves the remaining candidates in the allotted guesses.
+   * when it doesn't, the result has the first group found that can't be
+   * solved in the guesses left after it.
    */
   function guessSolves(
     g: number,
     candidates: number[],
     numGuesses: number
-  ): boolean {
+  ): GuessResult {
     nodeVisits.guess++
     // redundant at time of writing
     if (numGuesses < 1) {
@@ -119,43 +148,114 @@ export function makeHurdle(
 
     const subsets = partition(candidates, g)
 
-    // optimization - if you don't split the set it's not a good guess
-    if (subsets.length === 1) {
-      return false
-    }
-
     // largest first: the hardest subset is the likeliest to fail, so a bad
     // guess is rejected sooner
     subsets.sort((s1, s2) => s2.candidates.length - s1.candidates.length)
 
-    return subsets.every(({ candidates }) =>
-      solvable(candidates, numGuesses - 1)
-    )
+    for (const { candidates: group } of subsets) {
+      if (!solvable(group, numGuesses - 1)) {
+        return { solves: false, unsolvableGroup: group }
+      }
+    }
+    return { solves: true }
   }
 
-  let generation = 0
-  const stamps = Array.from({ length: ALL_GREEN + 1 }).fill(0)
+  // does the guess give every candidate in the group the same color? then
+  // the group stays together, inside one of the guess's groups
+  function keepsTogether(g: number, group: number[]): boolean {
+    const row = g * answerCount
+    const color = patternTable[row + group[0]]
+    for (let i = 1; i < group.length; i++) {
+      if (patternTable[row + group[i]] !== color) {
+        return false
+      }
+    }
+    return true
+  }
 
-  // is it solvable by separation strategy?
-  // only applies when 2 guesses remain
-  // is there a guess that splits the candidates into subsets of 1?
+  let collisionGen = 0
+  const collisionStamps = new Array<number>(PATTERNS).fill(0)
+  const stampedBy = new Array<number>(PATTERNS).fill(0)
+
+  /**
+   * traps: candidate sets that are not separable
+   * a set containing one isn't separable either
+   * collected by observation during separable
+   * used for an early return during solvable
+   * trapsByFirst[a] lists the traps whose first member is a
+   * map gives each answer its own list. fill([]) alone would share one
+   */
+  const trapsByFirst = new Array<number[][]>(answerCount)
+    .fill([])
+    .map((): number[][] => [])
+  // answers in the set being checked, during a containsTrap call
+  const isTrapMember = new Array<boolean>(answerCount).fill(false)
+
+  /**
+   * do the candidates contain a known trap?
+   * if so they are unseparable
+   */
+  function containsTrap(candidates: number[]): boolean {
+    isTrapMember.fill(false)
+    for (const a of candidates) {
+      isTrapMember[a] = true
+    }
+    for (const a of candidates) {
+      for (const trap of trapsByFirst[a]) {
+        let contained = true
+        for (let i = 1; i < trap.length; i++) {
+          if (!isTrapMember[trap[i]]) {
+            contained = false
+            break
+          }
+        }
+        if (contained) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  // candidate indexes in a colliding pair, during a separable call
+  const inTrap = new Array<boolean>(answerCount).fill(false)
+
+  /**
+   * is it solvable by separation strategy?
+   * only applies when 2 guesses remain
+   * is there a guess that splits the candidates into subsets of 1?
+   */
   function separable(candidates: number[]): boolean {
+    inTrap.fill(false)
     for (let g = 0; g < guessCount; g++) {
       let collided = false
-      generation++
+      collisionGen++
       const row = g * answerCount
       for (let i = 0; i < candidates.length; i++) {
         const pattern = patternTable[row + candidates[i]]
-        if (stamps[pattern] === generation) {
+        if (collisionStamps[pattern] === collisionGen) {
+          inTrap[i] = true
+          inTrap[stampedBy[pattern]] = true
           collided = true
           break
         }
-        stamps[pattern] = generation
+        collisionStamps[pattern] = collisionGen
+        stampedBy[pattern] = i
       }
       if (!collided) {
         return true
       }
     }
+
+    // every guess has a colliding candidate pair
+    // the union of those candidates is a trap
+    const trap: number[] = []
+    for (let i = 0; i < candidates.length; i++) {
+      if (inTrap[i]) {
+        trap.push(candidates[i])
+      }
+    }
+    trapsByFirst[trap[0]].push(trap)
     return false
   }
 
@@ -234,10 +334,20 @@ export function makeHurdle(
   // is it solvable with partitioning strategy
   function splittable(candidates: number[], numGuesses: number): boolean {
     const { guessOrder, kept } = orderGuesses(candidates, numGuesses)
+    // groups that earlier guesses left unsolvable in numGuesses - 1.
+    // a superset of an unsolvable set is unsolvable too, so a guess that
+    // keeps one of them together fails without searching
+    const unsolvableGroups: number[][] = []
     for (let i = 0; i < kept; i++) {
-      if (guessSolves(guessOrder[i], candidates, numGuesses)) {
+      const g = guessOrder[i]
+      if (unsolvableGroups.some(group => keepsTogether(g, group))) {
+        continue
+      }
+      const result = guessSolves(g, candidates, numGuesses)
+      if (result.solves) {
         return true
       }
+      unsolvableGroups.push(result.unsolvableGroup)
     }
     return false
   }
@@ -271,10 +381,17 @@ export function makeHurdle(
       return true
     }
 
-    const solved =
-      numGuesses === 2
-        ? separable(candidates)
-        : splittable(candidates, numGuesses)
+    let solved: boolean
+    if (numGuesses === 2 && containsTrap(candidates)) {
+      computed.trap++
+      solved = false
+    } else if (numGuesses === 2) {
+      computed.separable++
+      solved = separable(candidates)
+    } else {
+      computed.splittable++
+      solved = splittable(candidates, numGuesses)
+    }
     if (solved) {
       setBounds.setSolvableIn(numGuesses)
     } else {
@@ -353,6 +470,7 @@ export function makeHurdle(
     answerId,
     patternTable,
     nodeVisits,
+    computed,
     partition,
     orderGuesses,
     separable,

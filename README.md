@@ -22,21 +22,6 @@ most of the search works on ids.
 | `candidateCount` | `candidates.length`                                      |
 | `guessId`        | looks up a guess word's id (`answerId` for answer words) |
 
-## Precomputed Pattern table
-
-Hurdle builds a table mapping every guess & answer to their pattern.
-This is expensive so a precomputed pattern table is available to speed up some node scripts.
-The developer must generate the table:
-
-```sh
-npm run generate:table
-```
-
-`npm run bench:hurdle` and `npm run profile` both load the table this way, so
-generate it before running them.
-
-Regenerate the table if it changes
-
 ## Precomputed response table
 
 The solution to the first word is precomputed.

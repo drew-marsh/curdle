@@ -3,7 +3,7 @@
 // pattern it was given, and the solver keeps no game state between calls
 import { choosePattern as curdle } from './curdle'
 import { makeHurdle, type Hurdle } from './hurdle/hurdle'
-import { type PatternTable, decodePattern } from './hurdle/pattern'
+import { decodePattern } from './hurdle/pattern'
 import { hurdleFirstResponse } from './hurdle-first-response'
 import {
   answerWords,
@@ -17,12 +17,10 @@ import {
 
 export type Strategy = 'curdle' | 'hurdle'
 
-// each solver has its own hurdle, built on first use: the pattern table takes
-// seconds. node scripts pass the table saved on disk
-export function makeSolver(patternTable?: PatternTable) {
+// each solver has its own hurdle, built on first use
+export function makeSolver() {
   let hurdle: Hurdle | undefined
-  const getHurdle = () =>
-    (hurdle ??= makeHurdle(guessWords, answerWords, patternTable))
+  const getHurdle = () => (hurdle ??= makeHurdle(guessWords, answerWords))
   const strategies: Record<Strategy, Respond> = {
     curdle,
     hurdle: (guess, candidates) => getHurdle().respond(guess, candidates),

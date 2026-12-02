@@ -5,13 +5,12 @@
 //
 //   npm run precompute [-- --workers N]
 //
-// needs the pattern table: npm run generate:table
-//
 // workers share one pattern table and one solvability memo, which is never
 // reset, so each worker reuses the sets the others have solved
 import {
   appendFileSync,
   existsSync,
+  mkdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs'
@@ -23,7 +22,7 @@ import {
   workerData,
 } from 'node:worker_threads'
 import { makeHurdle } from '../src/shared/hurdle/hurdle'
-import { loadPatternTable } from './pattern-io'
+import { buildPatternTable } from '../src/shared/hurdle/pattern'
 import {
   allocateSharedBounds,
   sharedBoundsMemo,
@@ -112,7 +111,7 @@ function workerCount(): number {
 }
 
 function sharedPatternTable(): SharedArrayBuffer {
-  const table = loadPatternTable()
+  const table = buildPatternTable(guessWords, answerWords)
   const shared = new SharedArrayBuffer(table.byteLength)
   new Uint8Array(shared).set(table)
   return shared
@@ -148,6 +147,7 @@ function runMain() {
     return
   }
 
+  mkdirSync(new URL('.', firstMovesPath), { recursive: true })
   const shared: WorkerData = {
     patternTable: sharedPatternTable(),
     memo: allocateSharedBounds(MEMO_SLOT_BITS),

@@ -16,7 +16,6 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test run",
     "bench:hurdle": "tsx scripts/bench-hurdle.ts",
     "profile": "node --cpu-prof --cpu-prof-dir=profiles --import tsx scripts/bench-hurdle.ts",
-    "generate:table": "npx tsx scripts/save-pattern-table",
     "precompute": "tsx scripts/precompute-first-moves.ts"
   },
   "dependencies": {
