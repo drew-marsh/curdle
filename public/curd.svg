@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="curd" x1="0.3" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fffbea"/>
+      <stop offset="0.5" stop-color="#f6e4a0"/>
+      <stop offset="1" stop-color="#dcb35a"/>
+    </linearGradient>
+  </defs>
+  <!-- drawn lying flat, then tilted -->
+  <g transform="rotate(-38 32 32)">
+    <path fill="url(#curd)" stroke="#7a4f0a" stroke-width="3.5" stroke-linejoin="round" d="M5 27 C6 22 11 20 16 21 C22 19 27 21 33 20 C40 18 46 20 52 18 C58 17 61 22 61 27 C62 31 59 34 60 37 C61 42 57 45 52 44 C46 46 40 44 34 45 C27 46 20 44 14 45 C8 46 4 43 4 39 C3 35 5 34 4 31 C3 29 4 28 5 27 Z"/>
+    <!-- folds and pits -->
+    <g fill="none" stroke="#c38f2c" stroke-width="2.5" stroke-linecap="round">
+      <path d="M22 39 C27 37 32 38 37 36"/>
+      <path d="M43 25 C46 27 50 27 54 25"/>
+      <path d="M59 37 C56 36 54 37 52 39"/>
+    </g>
+    <g fill="#c38f2c">
+      <circle cx="15" cy="33" r="1.3"/>
+      <circle cx="43" cy="34" r="1.1"/>
+      <circle cx="30" cy="29" r="1.1"/>
+    </g>
+    <!-- a little shine -->
+    <g fill="#fff" opacity="0.7">
+      <ellipse cx="20" cy="26" rx="7" ry="1.8"/>
+      <ellipse cx="48" cy="22.5" rx="3" ry="1.1"/>
+    </g>
+  </g>
+</svg>
