@@ -54,7 +54,7 @@ function CurdleContent() {
       <div>
         If you see the green number tile{' '}
         <div className="inline-block">
-          <LetterCard letter="?" color="green" fontSize="text-base" />
+          <LetterCard letter="?" color="green" className="text-base" />
         </div>{' '}
         then you've found the shortest solution
       </div>
@@ -78,7 +78,7 @@ function HurdleContent() {
       <div>
         If you see the green number tile{' '}
         <div className="inline-block">
-          <LetterCard letter="?" color="green" fontSize="text-base" />
+          <LetterCard letter="?" color="green" className="text-base" />
         </div>{' '}
         then you've found the shortest solution
       </div>

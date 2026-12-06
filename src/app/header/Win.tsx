@@ -7,20 +7,21 @@ export function Win(props: { game: Game }) {
   const numGuesses = game.guesses.length
   const guessesColor = getWinTileColor(numGuesses, game.strategy)
   return (
-    <div className={`flex flex-col items-center space-y-1`}>
-      <div className="flex items-center space-x-1">
+    <div className="flex flex-col items-center gap-1">
+      <div className="flex items-center gap-1">
         <p className="text-center text-2xl">You won in</p>
         <LetterCard
           color={guessesColor}
           letter={`${numGuesses}`}
-          fontSize="text-base"
+          className="text-base"
         />
         <p className="text-center text-2xl">guesses!</p>
       </div>
-      <button onClick={game.reset}>
-        <div className="rounded-md bg-green-700">
-          <p className="m-1 text-center text-white">Play Again</p>
-        </div>
+      <button
+        onClick={game.reset}
+        className="rounded-md bg-green-700 px-2 py-1 text-white"
+      >
+        Play Again
       </button>
     </div>
   )

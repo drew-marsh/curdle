@@ -17,7 +17,7 @@ export function Header(props: HeaderProps) {
   const modeName = game.strategy === 'hurdle' ? 'hard' : 'easy'
 
   return (
-    <div className="mx-2 pt-4 sm:pt-0">
+    <header className="pt-4">
       <Info
         visible={dialogVisible}
         setVisible={setDialogVisible}
@@ -61,11 +61,11 @@ export function Header(props: HeaderProps) {
         <HeaderLetter letter="E" />
       </div>
       <ModeDivider mode={modeName} />
-    </div>
+    </header>
   )
 }
 
-// the line under the header, labelled with the current mode
+// the full-width line under the header, labelled with the current mode
 function ModeDivider(props: { mode: string }) {
   return (
     <div className="mb-1 flex items-center gap-2">

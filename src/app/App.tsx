@@ -10,15 +10,19 @@ function App() {
   useKeyDownListener(game)
 
   return (
-    <div className="flex h-dvh items-center justify-center">
-      <div className="flex h-dvh w-full max-w-[430px] flex-col sm:h-auto">
-        <Header game={game} />
-        <div className="flex h-full flex-col items-center justify-between sm:h-auto sm:justify-start sm:gap-4">
-          <GameGrid game={game} />
+    <div className="flex h-dvh flex-col">
+      <Header game={game} />
+      <main className="flex min-h-0 flex-1 justify-center sm:items-center">
+        <div className="flex w-full max-w-[430px] flex-col items-center justify-between sm:justify-start sm:gap-4">
+          <GameGrid game={game} className="p-2" />
           {game.win && <Win game={game} />}
-          <Keyboard guesses={game.guesses} handleKey={getKeyHandler(game)} />
+          <Keyboard
+            guesses={game.guesses}
+            handleKey={getKeyHandler(game)}
+            className="self-stretch p-2 pb-4"
+          />
         </div>
-      </div>
+      </main>
     </div>
   )
 }

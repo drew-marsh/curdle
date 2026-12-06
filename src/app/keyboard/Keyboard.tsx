@@ -1,3 +1,4 @@
+import { twMerge } from 'tailwind-merge'
 import { alphabet, Guess, Letter } from '../../shared/rules'
 import { KeyColor } from '../ui/colors'
 import { BackspaceKey } from './BackspaceKey'
@@ -7,20 +8,21 @@ import { LetterKey } from './LetterKey'
 export function Keyboard(props: {
   guesses: Guess[]
   handleKey: (key: string) => void
+  className?: string
 }) {
   const keyColors = keyColorsFor(props.guesses)
 
   return (
-    <div className="flex w-full flex-col space-y-1 p-2 pb-4">
-      <div className="flex w-full space-x-1">
+    <div className={twMerge('flex flex-col gap-1', props.className)}>
+      <div className="flex gap-1">
         {keysFromLetters('QWERTYUIOP', keyColors, props.handleKey)}
       </div>
-      <div className="flex content-center space-x-1">
+      <div className="flex gap-1">
         <div className="flex-[0.5]" />
         {keysFromLetters('ASDFGHJKL', keyColors, props.handleKey)}
         <div className="flex-[0.5]" />
       </div>
-      <div className="flex content-center space-x-1">
+      <div className="flex gap-1">
         <EnterKey onClick={() => props.handleKey('Enter')} />
         {keysFromLetters('ZXCVBNM', keyColors, props.handleKey)}
         <BackspaceKey onClick={() => props.handleKey('Backspace')} />

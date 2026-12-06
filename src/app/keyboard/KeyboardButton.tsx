@@ -2,10 +2,7 @@ import { twMerge } from 'tailwind-merge'
 import { CardColor, cardColors } from '../ui/colors'
 
 export function KeyboardButton(
-  props: React.ComponentProps<'button'> & {
-    color: CardColor
-    className?: string
-  }
+  props: React.ComponentProps<'button'> & { color: CardColor }
 ) {
   const { color, className, ...buttonProps } = props
   const { bg, text } = cardColors[color]
