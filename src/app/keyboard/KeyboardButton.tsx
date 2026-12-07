@@ -10,7 +10,7 @@ export function KeyboardButton(
     <button
       {...buttonProps}
       className={twMerge(
-        `flex min-h-5 min-w-5 flex-1 items-center justify-center p-1 ${text} text-lg ${bg} rounded-md border active:bg-neutral-700`,
+        `flex min-h-5 min-w-5 flex-1 items-center justify-center p-1 ${text} text-lg ${bg} rounded-md border active:bg-neutral-700 dark:active:bg-neutral-800`,
         className
       )}
     >

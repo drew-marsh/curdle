@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* dark mode follows the .dark class on <html>, which theme.ts toggles */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans:
     Roboto, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
@@ -20,7 +23,18 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--default-border-color, currentcolor);
+  }
+
+  /* the default border color is set per theme here, and inherited */
+  html {
+    --default-border-color: var(--color-gray-200);
+    color-scheme: light;
+    @apply bg-white text-black dark:bg-neutral-900 dark:text-neutral-100;
+    @variant dark {
+      --default-border-color: var(--color-neutral-700);
+      color-scheme: dark;
+    }
   }
 
   /* Tailwind CSS v4 no longer gives buttons a pointer cursor; keep v3's. */

@@ -9,12 +9,15 @@ export function Info(props: {
 }) {
   const { ref, hide } = useInfo(props.visible, props.setVisible)
   return (
-    <dialog ref={ref} className="m-auto max-w-[430px] rounded-lg p-7">
+    <dialog
+      ref={ref}
+      className="m-auto max-w-[430px] rounded-lg bg-white p-7 text-black dark:bg-neutral-800 dark:text-neutral-100 dark:backdrop:bg-black/60"
+    >
       {props.strategy === 'hurdle' ? <HurdleContent /> : <CurdleContent />}
       <div className="flex justify-end">
         <button
           onClick={hide}
-          className="rounded-md bg-neutral-300 p-2 font-bold active:bg-neutral-500"
+          className="rounded-md bg-neutral-300 p-2 font-bold active:bg-neutral-500 dark:bg-neutral-500 dark:active:bg-neutral-700"
         >
           Back to {props.strategy === 'hurdle' ? 'Hurdling' : 'Curdling'}
         </button>
