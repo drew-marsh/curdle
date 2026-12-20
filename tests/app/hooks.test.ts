@@ -133,38 +133,64 @@ describe('useGame', () => {
       act(() => result.current.redo())
       expect(guessWords()).toEqual(['SLOTH'])
     })
-
-    it('toggling the strategy clears the redo stack', async () => {
-      const { result, guess, guessWords } = setup()
-      await guess('CRANE')
-      act(() => result.current.undo())
-      act(() => result.current.toggleStrategy())
-      expect(result.current.strategy).toBe('hurdle')
-      act(() => result.current.redo())
-      expect(guessWords()).toEqual([])
-    })
-
-    it('cannot toggle the strategy mid-game', async () => {
-      const { result, guess } = setup()
-      expect(result.current.canToggleStrategy).toBe(true)
-      await guess('CRANE')
-      expect(result.current.canToggleStrategy).toBe(false)
-      act(() => result.current.toggleStrategy())
-      expect(result.current.strategy).toBe('curdle')
-    })
   })
 
   describe('strategy', () => {
-    it('solves with the chosen strategy', async () => {
+    it('solves with the chosen strategy and its own guesses', async () => {
       const solve = vi.fn(fakeSolve)
-      const curdle = setup(solve)
-      await curdle.guess('CRANE')
+      const { result, guess } = setup(solve)
+      await guess('CRANE')
       expect(solve).toHaveBeenLastCalledWith('curdle', 'CRANE', [])
 
-      const hurdle = setup(solve)
-      act(() => hurdle.result.current.toggleStrategy())
-      await hurdle.guess('CRANE')
-      expect(solve).toHaveBeenLastCalledWith('hurdle', 'CRANE', [])
+      act(() => result.current.toggleStrategy())
+      await guess('SLOTH')
+      expect(solve).toHaveBeenLastCalledWith('hurdle', 'SLOTH', [])
+    })
+
+    it('toggles mid-game, keeping both games', async () => {
+      const { result, guess, type, guessWords } = setup()
+      await guess('CRANE')
+      type('SL')
+
+      act(() => result.current.toggleStrategy())
+      expect(result.current.strategy).toBe('hurdle')
+      expect(guessWords()).toEqual([])
+      expect(result.current.entry).toBe('')
+      await guess('MOIST')
+
+      act(() => result.current.toggleStrategy())
+      expect(result.current.strategy).toBe('curdle')
+      expect(guessWords()).toEqual(['CRANE'])
+      expect(result.current.entry).toBe('SL')
+
+      act(() => result.current.toggleStrategy())
+      expect(guessWords()).toEqual(['MOIST'])
+    })
+
+    it('keeps a redo stack per strategy', async () => {
+      const { result, guess, guessWords } = setup()
+      await guess('CRANE')
+      act(() => result.current.undo())
+
+      act(() => result.current.toggleStrategy())
+      act(() => result.current.redo())
+      expect(guessWords()).toEqual([])
+
+      act(() => result.current.toggleStrategy())
+      act(() => result.current.redo())
+      expect(guessWords()).toEqual(['CRANE'])
+    })
+
+    it('resets only the current strategy', async () => {
+      const { result, guess, guessWords } = setup()
+      await guess('CRANE')
+      act(() => result.current.toggleStrategy())
+      await guess('SLOTH')
+      act(() => result.current.reset())
+      expect(guessWords()).toEqual([])
+
+      act(() => result.current.toggleStrategy())
+      expect(guessWords()).toEqual(['CRANE'])
     })
   })
 
@@ -188,18 +214,43 @@ describe('useGame', () => {
         submitted = result.current.submitEntry() ?? Promise.resolve()
       })
       expect(result.current.thinking).toBe(true)
-      expect(result.current.canToggleStrategy).toBe(false)
 
       act(() => result.current.removeLetter())
       act(() => result.current.undo())
-      act(() => result.current.toggleStrategy())
       expect(result.current.entry).toBe('SLOTH')
-      expect(result.current.strategy).toBe('curdle')
 
       await act(async () => {
         answer()
         await submitted
       })
+      expect(result.current.thinking).toBe(false)
+      expect(guessWords()).toEqual(['SLOTH'])
+      expect(result.current.entry).toBe('')
+    })
+
+    it('lets the other strategy play, and the pattern lands on its own board', async () => {
+      const { solve, answer } = slowSolve()
+      const { result, type, guessWords } = setup(solve)
+      act(() => result.current.toggleStrategy())
+      type('SLOTH')
+      let submitted!: Promise<void>
+      act(() => {
+        submitted = result.current.submitEntry() ?? Promise.resolve()
+      })
+
+      act(() => result.current.toggleStrategy())
+      expect(result.current.strategy).toBe('curdle')
+      expect(result.current.thinking).toBe(false)
+      type('CRA')
+
+      await act(async () => {
+        answer()
+        await submitted
+      })
+      expect(guessWords()).toEqual([])
+      expect(result.current.entry).toBe('CRA')
+
+      act(() => result.current.toggleStrategy())
       expect(result.current.thinking).toBe(false)
       expect(guessWords()).toEqual(['SLOTH'])
       expect(result.current.entry).toBe('')
@@ -233,7 +284,6 @@ function fakeGame(overrides: Partial<Game> = {}): Game {
     guesses: [],
     win: false,
     strategy: 'curdle',
-    canToggleStrategy: true,
     thinking: false,
     reset: vi.fn(),
     toggleStrategy: vi.fn(),

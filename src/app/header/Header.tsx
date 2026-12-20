@@ -37,16 +37,12 @@ export function Header(props: HeaderProps) {
           <HelpOutline width={24} height={24} />
         </button>
         <div className="flex gap-1">
-          {game.canToggleStrategy ? (
-            <HeaderButton
-              letter={modeLetter}
-              caption="mode"
-              label={`Switch to ${otherStrategy}`}
-              onClick={game.toggleStrategy}
-            />
-          ) : (
-            <HeaderLetter letter={modeLetter} />
-          )}
+          <HeaderButton
+            letter={modeLetter}
+            caption="mode"
+            label={`Switch to ${otherStrategy}`}
+            onClick={game.toggleStrategy}
+          />
           <HeaderButton
             letter="U"
             caption="undo"

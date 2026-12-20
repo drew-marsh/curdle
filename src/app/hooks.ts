@@ -8,20 +8,28 @@ const defaultStrategy: Strategy =
   import.meta.env.VITE_DEFAULT_STRATEGY ?? 'curdle'
 
 export function useGame(solve: Solve = solveWithClient) {
-  const { entry, addLetter, removeLetter, clearEntry } = useEntry()
-  const { guesses, addGuess, undoGuess, redoGuess, clearGuesses, clearUndone } =
-    useGuesses()
   const [strategy, setStrategy] = useState<Strategy>(defaultStrategy)
-  // waiting on the solver's pattern. input is ignored until it arrives
-  const [thinking, setThinking] = useState(false)
-  const canToggleStrategy = guesses.length === 0 && !thinking
+  // each strategy has its own board, kept while the other is shown
+  const boards: Record<Strategy, Board> = {
+    curdle: useBoard('curdle', solve),
+    hurdle: useBoard('hurdle', solve),
+  }
+
   function toggleStrategy() {
-    if (!canToggleStrategy) {
-      return
-    }
-    clearUndone()
     setStrategy(strategy === 'curdle' ? 'hurdle' : 'curdle')
   }
+
+  return { ...boards[strategy], strategy, toggleStrategy }
+}
+
+export type Game = ReturnType<typeof useGame>
+
+type Board = ReturnType<typeof useBoard>
+
+function useBoard(strategy: Strategy, solve: Solve) {
+  const { entry, addLetter, removeLetter, clearEntry } = useEntry()
+  const { guesses, addGuess, undoGuess, redoGuess, clearGuesses } = useGuesses()
+  const [thinking, setThinking] = useState(false)
   const win = !!guesses.at(-1)?.pattern.every(color => color === 'green')
 
   async function submitEntry() {
@@ -68,11 +76,8 @@ export function useGame(solve: Solve = solveWithClient) {
     entry,
     guesses,
     win,
-    strategy,
-    canToggleStrategy,
     thinking,
     reset: idle(clearGuesses),
-    toggleStrategy,
     addLetter: idle(addLetter),
     removeLetter: idle(removeLetter),
     submitEntry: idle(submitEntry),
@@ -81,8 +86,6 @@ export function useGame(solve: Solve = solveWithClient) {
   }
 }
 
-export type Game = ReturnType<typeof useGame>
-
 function sameGuess(a: Guess, b: Guess | undefined) {
   return a.word === b?.word && a.pattern.join() === b.pattern.join()
 }
@@ -90,10 +93,6 @@ function sameGuess(a: Guess, b: Guess | undefined) {
 function useGuesses() {
   const [guesses, setGuesses] = useState<Guess[]>([])
   const [undone, setUndone] = useState<Guess[]>([])
-
-  function clearUndone() {
-    setUndone([])
-  }
 
   function addGuess(guess: Guess) {
     setGuesses([...guesses, guess])
@@ -131,7 +130,6 @@ function useGuesses() {
     undoGuess,
     redoGuess,
     clearGuesses,
-    clearUndone,
   }
 }
 
