@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { LetterCard } from '../ui/LetterCard'
 import type { Strategy } from '../../shared/solver'
 
 export function Info(props: {
@@ -46,23 +45,17 @@ function useInfo(visible: boolean, setVisible: (v: boolean) => void) {
 function CurdleContent() {
   return (
     <div>
-      <h1 className="text-xl font-bold">Welcome to Curdle.</h1>
+      <h1 className="text-xl font-bold">Welcome to Curdle</h1>
+      <br />
+      <p>The Wordle that doesn't want you to win.</p>
       <br />
       <p>
-        Curdle is Wordle that doesn't want you to win. Instead of picking an
-        answer at the start and sticking with it, Curdle waits for you to guess
-        and works against you to the bitter end.
+        Instead of picking an answer at the start and sticking with it, Curdle
+        waits for you to guess and works against you to the end. It's just{' '}
+        <i>barely</i> possible to solve in four guesses.
       </p>
       <br />
-      <div>
-        If you see the green number tile{' '}
-        <div className="inline-block">
-          <LetterCard letter="?" color="green" className="text-base" />
-        </div>{' '}
-        then you've found the shortest solution
-      </div>
-      <br />
-      <p>Happy Curdling!</p>
+      <p>If Curdle isn't hard enough for you, try Hurdle mode!</p>
       <br />
     </div>
   )
@@ -71,22 +64,19 @@ function CurdleContent() {
 function HurdleContent() {
   return (
     <div>
-      <h1 className="text-xl font-bold">Welcome to Hurdle.</h1>
+      <h1 className="text-xl font-bold">Welcome to Hurdle</h1>
       <br />
       <p>
-        Curdle walked so Hurdle could run. The Hurdle adversary will drag out
-        the game as long as is mathematically possible
+        The Wordle that <i>really</i> doesn't want you to win.
       </p>
       <br />
-      <div>
-        If you see the green number tile{' '}
-        <div className="inline-block">
-          <LetterCard letter="?" color="green" className="text-base" />
-        </div>{' '}
-        then you've found the shortest solution
-      </div>
+      <p>
+        The Hurdle adversary will drag out the game as long as is mathematically
+        possible. This one cannot be solved in under five guesses. If you want a
+        challenge, try starting with SUSUS.
+      </p>
       <br />
-      <p>Happy Hurdling!</p>
+      <p>Happy Hurdling</p>
       <br />
     </div>
   )
