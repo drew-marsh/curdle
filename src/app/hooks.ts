@@ -3,11 +3,15 @@ import { Guess, isLetter, Letter, makesValidWord } from '../shared/rules'
 import type { Strategy } from '../shared/solver'
 import { type Solve, solve as solveWithClient } from './solver-client'
 
+// set with VITE_DEFAULT_STRATEGY when running dev or build
+const defaultStrategy: Strategy =
+  import.meta.env.VITE_DEFAULT_STRATEGY ?? 'curdle'
+
 export function useGame(solve: Solve = solveWithClient) {
   const { entry, addLetter, removeLetter, clearEntry } = useEntry()
   const { guesses, addGuess, undoGuess, redoGuess, clearGuesses, clearUndone } =
     useGuesses()
-  const [strategy, setStrategy] = useState<Strategy>('curdle')
+  const [strategy, setStrategy] = useState<Strategy>(defaultStrategy)
   // waiting on the solver's pattern. input is ignored until it arrives
   const [thinking, setThinking] = useState(false)
   const canToggleStrategy = guesses.length === 0 && !thinking
