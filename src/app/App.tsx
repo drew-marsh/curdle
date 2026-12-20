@@ -10,9 +10,9 @@ function App() {
   useKeyDownListener(game)
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col">
       <Header game={game} />
-      <main className="flex min-h-0 flex-1 justify-center sm:items-center">
+      <main className="flex flex-1 justify-center sm:items-center">
         <div className="flex w-full max-w-[430px] flex-col items-center justify-between sm:justify-start sm:gap-4">
           <GameGrid game={game} className="p-2" />
           {game.win && <Win game={game} />}

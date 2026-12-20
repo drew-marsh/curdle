@@ -21,7 +21,7 @@ export function Header(props: HeaderProps) {
   const otherTheme = theme === 'dark' ? 'light' : 'dark'
 
   return (
-    <header className="pt-4">
+    <header className="sticky top-0 z-10 bg-white pt-4 dark:bg-neutral-900">
       <Info
         visible={dialogVisible}
         setVisible={setDialogVisible}
