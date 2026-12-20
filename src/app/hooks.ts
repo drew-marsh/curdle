@@ -168,6 +168,12 @@ export function useKeyDownListener(game: Game) {
 export function getKeyHandler(game: Game) {
   const { win, reset, addLetter, removeLetter, submitEntry, undo, redo } = game
   return function (key: string) {
+    if (win) {
+      if (key === 'Enter') {
+        reset()
+      }
+      return
+    }
     const keyUpper = key.toUpperCase()
     if (isLetter(keyUpper)) {
       addLetter(keyUpper)
@@ -176,10 +182,6 @@ export function getKeyHandler(game: Game) {
       removeLetter()
     }
     if (key === 'Enter') {
-      if (win) {
-        reset()
-        return
-      }
       submitEntry()
     }
     if (key === 'ArrowLeft') {
