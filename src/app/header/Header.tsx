@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { twMerge } from 'tailwind-merge'
 import { Info } from './Info'
+import { games } from '../games'
 import { Game } from '../hooks'
 import { useTheme } from '../theme'
 import { DarkModeOutlined, HelpOutline, LightModeOutlined } from '../ui/icons'
@@ -34,7 +35,7 @@ export function Header(props: HeaderProps) {
           <HelpOutline width={24} height={24} />
         </button>
         <div className="flex gap-1">
-          <HeaderLetter letter={game.strategy === 'hurdle' ? 'H' : 'C'} />
+          <HeaderLetter letter={games[game.strategy].initial} />
           <HeaderButton
             letter="U"
             caption="undo"

@@ -1,11 +1,14 @@
 import { LetterCard } from '../ui/LetterCard'
+import { games } from '../games'
 import { Game } from '../hooks'
-import type { Strategy } from '../../shared/solver'
 
 export function Win(props: { game: Game }) {
   const { game } = props
   const numGuesses = game.guesses.length
-  const guessesColor = getWinTileColor(numGuesses, game.strategy)
+  const guessesColor = getWinTileColor(
+    numGuesses,
+    games[game.strategy].fewestGuesses
+  )
   return (
     <div className="flex flex-col items-center gap-1">
       <div className="flex items-center gap-1">
@@ -27,20 +30,11 @@ export function Win(props: { game: Game }) {
   )
 }
 
-function getWinTileColor(numGuesses: number, strategy: Strategy) {
-  if (strategy === 'hurdle') {
-    if (numGuesses === 5) {
-      return 'green'
-    }
-    if (numGuesses === 6) {
-      return 'yellow'
-    }
-    return 'grey'
-  }
-  if (numGuesses === 4) {
+function getWinTileColor(numGuesses: number, fewestGuesses: number) {
+  if (numGuesses === fewestGuesses) {
     return 'green'
   }
-  if (numGuesses === 5) {
+  if (numGuesses === fewestGuesses + 1) {
     return 'yellow'
   }
   return 'grey'

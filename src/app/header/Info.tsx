@@ -1,8 +1,14 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ComponentType, type ReactNode, useEffect, useRef } from 'react'
 import type { Strategy } from '../../shared/solver'
+import { games } from '../games'
 
 const POST_URL = 'https://drewmarshall.dev/posts/curdle/'
 const ABSURDLE_URL = 'https://qntm.org/files/absurdle/absurdle.html'
+
+const contents: Record<Strategy, ComponentType> = {
+  curdle: CurdleContent,
+  hurdle: HurdleContent,
+}
 
 export function Info(props: {
   visible: boolean
@@ -10,19 +16,20 @@ export function Info(props: {
   strategy: Strategy
 }) {
   const { ref, backRef, hide } = useInfo(props.visible, props.setVisible)
+  const Content = contents[props.strategy]
   return (
     <dialog
       ref={ref}
       className="m-auto max-w-[430px] rounded-lg bg-white p-7 text-black dark:bg-neutral-800 dark:text-neutral-100 dark:backdrop:bg-black/60"
     >
-      {props.strategy === 'hurdle' ? <HurdleContent /> : <CurdleContent />}
+      <Content />
       <div className="flex justify-end">
         <button
           ref={backRef}
           onClick={hide}
           className="rounded-md bg-neutral-300 p-2 font-bold active:bg-neutral-500 dark:bg-neutral-500 dark:active:bg-neutral-700"
         >
-          Back to {props.strategy === 'hurdle' ? 'Hurdling' : 'Curdling'}
+          Back to {games[props.strategy].verb}
         </button>
       </div>
     </dialog>
