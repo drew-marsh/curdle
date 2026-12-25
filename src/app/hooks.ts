@@ -3,30 +3,13 @@ import { Guess, isLetter, Letter, makesValidWord } from '../shared/rules'
 import type { Strategy } from '../shared/solver'
 import { type Solve, solve as solveWithClient } from './solver-client'
 
-// set with VITE_DEFAULT_STRATEGY when running dev or build
-const defaultStrategy: Strategy =
-  import.meta.env.VITE_DEFAULT_STRATEGY ?? 'curdle'
-
-export function useGame(solve: Solve = solveWithClient) {
-  const [strategy, setStrategy] = useState<Strategy>(defaultStrategy)
-  // each strategy has its own board, kept while the other is shown
-  const boards: Record<Strategy, Board> = {
-    curdle: useBoard('curdle', solve),
-    hurdle: useBoard('hurdle', solve),
-  }
-
-  function toggleStrategy() {
-    setStrategy(strategy === 'curdle' ? 'hurdle' : 'curdle')
-  }
-
-  return { ...boards[strategy], strategy, toggleStrategy }
-}
-
 export type Game = ReturnType<typeof useGame>
 
-type Board = ReturnType<typeof useBoard>
-
-function useBoard(strategy: Strategy, solve: Solve) {
+// each build plays one strategy. tests pass their own
+export function useGame(
+  solve: Solve = solveWithClient,
+  strategy: Strategy = import.meta.env.VITE_STRATEGY
+) {
   const { entry, addLetter, removeLetter, clearEntry } = useEntry()
   const { guesses, addGuess, undoGuess, redoGuess, clearGuesses } = useGuesses()
   const [thinking, setThinking] = useState(false)
@@ -73,6 +56,7 @@ function useBoard(strategy: Strategy, solve: Solve) {
   }
 
   return {
+    strategy,
     entry,
     guesses,
     win,

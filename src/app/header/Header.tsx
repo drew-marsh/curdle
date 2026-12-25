@@ -4,7 +4,6 @@ import { Info } from './Info'
 import { Game } from '../hooks'
 import { useTheme } from '../theme'
 import { DarkModeOutlined, HelpOutline, LightModeOutlined } from '../ui/icons'
-import type { Strategy } from '../../shared/solver'
 
 type HeaderProps = {
   game: Game
@@ -16,8 +15,6 @@ export function Header(props: HeaderProps) {
   const [dialogVisible, setDialogVisible] = useState(false)
   const { theme, toggleTheme } = useTheme()
 
-  const otherStrategy = game.strategy === 'curdle' ? 'Hurdle' : 'Curdle'
-  const modeLetter = game.strategy === 'hurdle' ? 'H' : 'C'
   const otherTheme = theme === 'dark' ? 'light' : 'dark'
 
   return (
@@ -37,12 +34,7 @@ export function Header(props: HeaderProps) {
           <HelpOutline width={24} height={24} />
         </button>
         <div className="flex gap-1">
-          <HeaderButton
-            letter={modeLetter}
-            caption="mode"
-            label={`Switch to ${otherStrategy}`}
-            onClick={game.toggleStrategy}
-          />
+          <HeaderLetter letter={game.strategy === 'hurdle' ? 'H' : 'C'} />
           <HeaderButton
             letter="U"
             caption="undo"
@@ -55,12 +47,7 @@ export function Header(props: HeaderProps) {
             label="Redo (→)"
             onClick={game.redo}
           />
-          <HeaderButton
-            letter="D"
-            caption="dev"
-            label="Curdle on GitHub"
-            href="https://github.com/drew-marsh/curdle"
-          />
+          <HeaderLetter letter="D" />
           <HeaderLetter letter="L" />
           <HeaderLetter letter="E" />
         </div>
@@ -78,21 +65,8 @@ export function Header(props: HeaderProps) {
           )}
         </button>
       </div>
-      <ModeDivider strategy={game.strategy} />
+      <div className="mb-1 h-px bg-neutral-200 dark:bg-neutral-700" />
     </header>
-  )
-}
-
-// the full-width line under the header, labelled with the current mode
-function ModeDivider(props: { strategy: Strategy }) {
-  return (
-    <div className="mb-1 flex items-center gap-2">
-      <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-      <span className="font-sans text-[10px] leading-3 font-medium tracking-widest text-slate-400 uppercase dark:text-slate-500">
-        {props.strategy} mode
-      </span>
-      <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-    </div>
   )
 }
 
@@ -113,19 +87,20 @@ function HeaderLetter(props: { letter: string }) {
   )
 }
 
-const buttonClasses = 'group flex w-8 flex-col items-center'
-
-// a letter that's also a button (or a link): shaded like a key, labelled
-// underneath
-function HeaderButton(
-  props: {
-    letter: string
-    caption: string
-    label: string
-  } & ({ onClick: () => void } | { href: string })
-) {
-  const content = (
-    <>
+// a letter that's also a button: shaded like a key, labelled underneath
+function HeaderButton(props: {
+  letter: string
+  caption: string
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      className="group flex w-8 flex-col items-center"
+      aria-label={props.label}
+      title={props.label}
+      onClick={clickHandler(props.onClick)}
+    >
       <span
         className={twMerge(
           tileClasses,
@@ -135,30 +110,6 @@ function HeaderButton(
         {props.letter}
       </span>
       <Caption text={props.caption} />
-    </>
-  )
-  if ('href' in props) {
-    return (
-      <a
-        className={buttonClasses}
-        aria-label={props.label}
-        title={props.label}
-        href={props.href}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {content}
-      </a>
-    )
-  }
-  return (
-    <button
-      className={buttonClasses}
-      aria-label={props.label}
-      title={props.label}
-      onClick={clickHandler(props.onClick)}
-    >
-      {content}
     </button>
   )
 }

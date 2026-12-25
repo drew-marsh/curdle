@@ -9,14 +9,15 @@ import {
 } from '../../src/app/hooks'
 import { type Solve } from '../../src/app/solver-client'
 import { Letter, wordlePattern } from '../../src/shared/rules'
+import type { Strategy } from '../../src/shared/solver'
 
-// answers as if CRANE were the answer, in either mode, so no pattern table
+// answers as if CRANE were the answer, for either strategy, so no pattern table
 // is ever built
 const fakeSolve: Solve = async (_strategy, guess) =>
   wordlePattern(guess, 'CRANE')
 
-function setup(solve: Solve = fakeSolve) {
-  const { result } = renderHook(() => useGame(solve))
+function setup(solve: Solve = fakeSolve, strategy?: Strategy) {
+  const { result } = renderHook(() => useGame(solve, strategy))
   const type = (word: string) => {
     for (const letter of word) {
       act(() => result.current.addLetter(letter as Letter))
@@ -135,63 +136,12 @@ describe('useGame', () => {
     })
   })
 
-  describe('strategy', () => {
-    it('solves with the chosen strategy and its own guesses', async () => {
-      const solve = vi.fn(fakeSolve)
-      const { result, guess } = setup(solve)
-      await guess('CRANE')
-      expect(solve).toHaveBeenLastCalledWith('curdle', 'CRANE', [])
-
-      act(() => result.current.toggleStrategy())
-      await guess('SLOTH')
-      expect(solve).toHaveBeenLastCalledWith('hurdle', 'SLOTH', [])
-    })
-
-    it('toggles mid-game, keeping both games', async () => {
-      const { result, guess, type, guessWords } = setup()
-      await guess('CRANE')
-      type('SL')
-
-      act(() => result.current.toggleStrategy())
-      expect(result.current.strategy).toBe('hurdle')
-      expect(guessWords()).toEqual([])
-      expect(result.current.entry).toBe('')
-      await guess('MOIST')
-
-      act(() => result.current.toggleStrategy())
-      expect(result.current.strategy).toBe('curdle')
-      expect(guessWords()).toEqual(['CRANE'])
-      expect(result.current.entry).toBe('SL')
-
-      act(() => result.current.toggleStrategy())
-      expect(guessWords()).toEqual(['MOIST'])
-    })
-
-    it('keeps a redo stack per strategy', async () => {
-      const { result, guess, guessWords } = setup()
-      await guess('CRANE')
-      act(() => result.current.undo())
-
-      act(() => result.current.toggleStrategy())
-      act(() => result.current.redo())
-      expect(guessWords()).toEqual([])
-
-      act(() => result.current.toggleStrategy())
-      act(() => result.current.redo())
-      expect(guessWords()).toEqual(['CRANE'])
-    })
-
-    it('resets only the current strategy', async () => {
-      const { result, guess, guessWords } = setup()
-      await guess('CRANE')
-      act(() => result.current.toggleStrategy())
-      await guess('SLOTH')
-      act(() => result.current.reset())
-      expect(guessWords()).toEqual([])
-
-      act(() => result.current.toggleStrategy())
-      expect(guessWords()).toEqual(['CRANE'])
-    })
+  it.each(['curdle', 'hurdle'] as const)('solves with %s', async strategy => {
+    const solve = vi.fn(fakeSolve)
+    const { result, guess } = setup(solve, strategy)
+    expect(result.current.strategy).toBe(strategy)
+    await guess('SLOTH')
+    expect(solve).toHaveBeenLastCalledWith(strategy, 'SLOTH', [])
   })
 
   describe('thinking', () => {
@@ -228,34 +178,6 @@ describe('useGame', () => {
       expect(result.current.entry).toBe('')
     })
 
-    it('lets the other strategy play, and the pattern lands on its own board', async () => {
-      const { solve, answer } = slowSolve()
-      const { result, type, guessWords } = setup(solve)
-      act(() => result.current.toggleStrategy())
-      type('SLOTH')
-      let submitted!: Promise<void>
-      act(() => {
-        submitted = result.current.submitEntry() ?? Promise.resolve()
-      })
-
-      act(() => result.current.toggleStrategy())
-      expect(result.current.strategy).toBe('curdle')
-      expect(result.current.thinking).toBe(false)
-      type('CRA')
-
-      await act(async () => {
-        answer()
-        await submitted
-      })
-      expect(guessWords()).toEqual([])
-      expect(result.current.entry).toBe('CRA')
-
-      act(() => result.current.toggleStrategy())
-      expect(result.current.thinking).toBe(false)
-      expect(guessWords()).toEqual(['SLOTH'])
-      expect(result.current.entry).toBe('')
-    })
-
     it('keeps the entry when the solver fails', async () => {
       const failing: Solve = async () => {
         throw new Error('no pattern')
@@ -286,7 +208,6 @@ function fakeGame(overrides: Partial<Game> = {}): Game {
     strategy: 'curdle',
     thinking: false,
     reset: vi.fn(),
-    toggleStrategy: vi.fn(),
     addLetter: vi.fn(),
     removeLetter: vi.fn(),
     submitEntry: vi.fn(),
