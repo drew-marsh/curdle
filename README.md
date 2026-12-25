@@ -28,3 +28,9 @@ The solution to the first word is precomputed.
 It lives in [hurdle-first-response](src/shared/hurdle-first-response.ts).
 If the algo changes, regenerate this with `npm run precompute`.
 It takes several hours.
+
+## License
+
+The code is under the [MIT license](LICENSE). The word lists in
+[rules](src/shared/rules.ts) come from [Wordle](https://www.nytimes.com/games/wordle)
+and aren't covered by it.
