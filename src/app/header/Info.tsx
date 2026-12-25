@@ -1,4 +1,10 @@
-import { type ComponentType, type ReactNode, useEffect, useRef } from 'react'
+import {
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react'
 import type { Strategy } from '../../shared/solver'
 import { games } from '../games'
 
@@ -15,28 +21,32 @@ export function Info(props: {
   setVisible: (v: boolean) => void
   strategy: Strategy
 }) {
-  const { ref, backRef, hide } = useInfo(props.visible, props.setVisible)
+  const { ref, backRef, hide, hideOnClickAway } = useInfo(props.visible)
   const Content = contents[props.strategy]
   return (
     <dialog
       ref={ref}
-      className="m-auto max-w-[430px] rounded-lg bg-white p-7 text-black dark:bg-neutral-800 dark:text-neutral-100 dark:backdrop:bg-black/60"
+      onClick={hideOnClickAway}
+      onClose={() => props.setVisible(false)}
+      className="m-auto max-w-[430px] rounded-lg bg-white text-black dark:bg-neutral-800 dark:text-neutral-100 dark:backdrop:bg-black/60"
     >
-      <Content />
-      <div className="flex justify-end">
-        <button
-          ref={backRef}
-          onClick={hide}
-          className="rounded-md bg-neutral-300 p-2 font-bold active:bg-neutral-500 dark:bg-neutral-500 dark:active:bg-neutral-700"
-        >
-          Back to {games[props.strategy].verb}
-        </button>
+      <div className="p-7">
+        <Content />
+        <div className="flex justify-end">
+          <button
+            ref={backRef}
+            onClick={hide}
+            className="rounded-md bg-neutral-300 p-2 font-bold active:bg-neutral-500 dark:bg-neutral-500 dark:active:bg-neutral-700"
+          >
+            Back to {games[props.strategy].verb}
+          </button>
+        </div>
       </div>
     </dialog>
   )
 }
 
-function useInfo(visible: boolean, setVisible: (v: boolean) => void) {
+function useInfo(visible: boolean) {
   const ref = useRef<HTMLDialogElement>(null)
   const backRef = useRef<HTMLButtonElement>(null)
 
@@ -50,10 +60,14 @@ function useInfo(visible: boolean, setVisible: (v: boolean) => void) {
 
   function hide() {
     ref.current?.close()
-    setVisible(false)
   }
 
-  return { ref, backRef, hide }
+  // a click on the backdrop lands on the dialog, not on anything inside it
+  function hideOnClickAway(e: MouseEvent<HTMLDialogElement>) {
+    if (e.target === e.currentTarget) hide()
+  }
+
+  return { ref, backRef, hide, hideOnClickAway }
 }
 
 // plain text when there's no href
@@ -124,11 +138,9 @@ function HurdleContent() {
       </p>
       <br />
       <p>
-        Too hard? Go back to{' '}
-        <Link href={import.meta.env.VITE_CURDLE_URL}>Curdle</Link>.
+        Too hard? Try <Link href={import.meta.env.VITE_CURDLE_URL}>Curdle</Link>
+        .
       </p>
-      <br />
-      <PostLink />
       <br />
       <p>Happy Hurdling</p>
       <br />
